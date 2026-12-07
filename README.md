@@ -2,6 +2,12 @@
 
 ![pi-radar: local mmWave dashboard for Raspberry Pi](docs/images/pi-radar-banner.svg)
 
+**Try the radar dashboard without buying hardware.**
+
+[**Open the interactive demo →**](https://jpekala.github.io/pi-radar/)
+
+![Two simulated targets moving as the dashboard switches between Tracking Desk, Amber Console, and Split Station](docs/images/pi-radar-demo.gif)
+
 **A local dashboard for the HLK-LD2450 motion radar.** A Raspberry Pi 4 reads the sensor over GPIO serial and plots its targets in your browser. No cloud account, database, or Python packages required.
 
 [Parts list](#amazon-bill-of-materials) · [Quick start](#quick-start) · [Run at boot](#run-at-boot) · [Troubleshooting](#troubleshooting) · [Development](#development)
