@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "wall-display",
+  "name": "Wall Display",
+  "description": "A room-scale view with oversized status tiles, live count and range readings.",
+  "layout": "billboard",
+  "mode": "dark",
+  "plot": "grid",
+  "palette": {
+    "bg": "#100918",
+    "panel": "#1b1126",
+    "plot": "#100919",
+    "line": "#514069",
+    "text": "#f9efff",
+    "quiet": "#c6b4d4",
+    "accent": "#d3a8ff",
+    "good": "#a8f0c4",
+    "button": "#352447",
+    "card": "#2b1b3a",
+    "grid": "#513b6b",
+    "ink": "#c9aedf",
+    "target1": "#e1b4ff",
+    "target2": "#78ddff",
+    "target3": "#ffba91",
+    "field": "#b284ee"
+  }
+}

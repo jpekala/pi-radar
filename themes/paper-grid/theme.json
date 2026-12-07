@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "paper-grid",
+  "name": "Paper Grid",
+  "description": "Coordinates-first worksheet with a live table above the plot.",
+  "layout": "worksheet",
+  "mode": "light",
+  "plot": "grid",
+  "palette": {
+    "bg": "#edf3f6",
+    "panel": "#ffffff",
+    "plot": "#f4f9fc",
+    "line": "#b7c9d7",
+    "text": "#182c42",
+    "quiet": "#455f74",
+    "accent": "#005585",
+    "good": "#146749",
+    "button": "#e2eff6",
+    "card": "#f0f6fa",
+    "grid": "#b4cad8",
+    "ink": "#526d84",
+    "target1": "#0075a8",
+    "target2": "#a44b1b",
+    "target3": "#7735a1",
+    "field": "#6cb6d8"
+  }
+}

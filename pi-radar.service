@@ -1,0 +1,14 @@
+[Unit]
+Description=pi-radar LD2450 dashboard
+[Service]
+Type=simple
+WorkingDirectory=%h/pi-radar
+Environment=RADAR_BIND=0.0.0.0
+Environment=RADAR_PORT=8080
+EnvironmentFile=-%h/.config/pi-radar/local.env
+ExecStart=/usr/bin/python3 -B %h/pi-radar/radar.py --bind ${RADAR_BIND} --port ${RADAR_PORT}
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+[Install]
+WantedBy=default.target

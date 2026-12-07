@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "amber-console",
+  "name": "Amber Console",
+  "description": "Round scope with a separate bank of target distance gauges.",
+  "layout": "instrument",
+  "mode": "dark",
+  "plot": "scope",
+  "palette": {
+    "bg": "#160e08",
+    "panel": "#21160e",
+    "plot": "#1a1009",
+    "line": "#5a3e26",
+    "text": "#ffefdb",
+    "quiet": "#d0ad8a",
+    "accent": "#ffc279",
+    "good": "#cfefa1",
+    "button": "#372215",
+    "card": "#2a1b11",
+    "grid": "#61432a",
+    "ink": "#ddab77",
+    "target1": "#ffbc68",
+    "target2": "#ffe695",
+    "target3": "#ff8f89",
+    "field": "#e48734"
+  }
+}

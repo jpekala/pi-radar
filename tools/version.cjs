@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const version=fs.readFileSync(path.join(root,'VERSION'),'utf8').trim();
+if(!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version))throw Error('VERSION must be MAJOR.MINOR.PATCH');
+const file=path.join(root,'index.html'),old=fs.readFileSync(file,'utf8');
+const re=/(<span id="app-version" class="app-version">)v[^<]*(<\/span>)/g;
+if([...old.matchAll(re)].length!==1)throw Error('Expected one dashboard version marker');
+const next=old.replace(re,(_m,a,b)=>a+'v'+version+b);
+if(process.argv.includes('--check')&&next!==old)throw Error('Dashboard version is stale; run node tools/version.cjs');
+if(!process.argv.includes('--check')&&next!==old)fs.writeFileSync(file,next);
+console.log('pi-radar v'+version);

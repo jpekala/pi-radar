@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "split-station",
+  "name": "Split Station",
+  "description": "Left-hand telemetry rail with X/Y position, range and speed beside the map.",
+  "layout": "dispatch",
+  "mode": "dark",
+  "plot": "grid",
+  "palette": {
+    "bg": "#071719",
+    "panel": "#0c2225",
+    "plot": "#081b1f",
+    "line": "#31545b",
+    "text": "#e8f6f3",
+    "quiet": "#a9c4c8",
+    "accent": "#70e7d5",
+    "good": "#a1efb2",
+    "button": "#173337",
+    "card": "#102930",
+    "grid": "#315b63",
+    "ink": "#9cbfc3",
+    "target1": "#6cebd1",
+    "target2": "#fbb675",
+    "target3": "#d1a5ff",
+    "field": "#48b1b2"
+  }
+}

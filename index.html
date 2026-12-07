@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>pi-radar</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48cmVjdCB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgcng9IjI3IiBmaWxsPSIjMDcxZDQ1Ii8+PGNpcmNsZSBjeD0iNjAiIGN5PSI2MCIgcj0iNDMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzU1ZWZmZiIgc3Ryb2tlLXdpZHRoPSIzIi8+PGNpcmNsZSBjeD0iNjAiIGN5PSI2MCIgcj0iMjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzU1ZWZmZiIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIuNjUiLz48cGF0aCBkPSJNNjAgNjBWMTdBNDMgNDMgMCAwIDEgMTAzIDYwWiIgZmlsbD0iIzU1ZWZmZiIvPjxjaXJjbGUgY3g9Ijc5IiBjeT0iNDAiIHI9IjUiIGZpbGw9IiMwNzFkNDUiLz48Y2lyY2xlIGN4PSI3OSIgY3k9Ijc5IiByPSI0IiBmaWxsPSIjNTVlZmZmIi8+PGNpcmNsZSBjeD0iNjAiIGN5PSI2MCIgcj0iNSIgZmlsbD0iIzU1ZWZmZiIvPjwvc3ZnPg==">
+<style>
+:root{color-scheme:dark;--bg:#091322;--panel:#0e1c2e;--plot:#0a1626;--line:#29415a;--text:#eef5ff;--quiet:#a5bad0;--accent:#81c5ff;--good:#88efb4}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;color:var(--text);background:radial-gradient(ellipse at 15% 0,#152e4c,transparent 65%),var(--bg);font:16px system-ui,sans-serif}
+main{max-width:1230px;margin:auto;padding:20px clamp(14px,3vw,32px)}header,.title,.plot-head,.buttons,.targetline{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid var(--line);padding-bottom:16px}header strong{letter-spacing:.09em;font-size:14px;display:flex;align-items:center;gap:10px}
+.logo{background:#1c3858;border:1px solid #365979;color:var(--accent);display:grid;place-items:center;width:32px;height:32px;border-radius:9px;font-size:20px}
+.tag,.eyebrow,.metric-label{font:600 11px ui-monospace,monospace;letter-spacing:.1em;color:var(--quiet);text-transform:uppercase}.tag{border:1px solid var(--line);border-radius:99px;padding:6px 9px;white-space:nowrap}
+.title{margin:22px 0 17px;align-items:end}.eyebrow{color:var(--accent);margin:0 0 2px}h1{font-size:clamp(32px,5vw,50px);letter-spacing:-.055em;line-height:1.04;margin:2px 0 5px}p{margin:0;color:var(--quiet);line-height:1.45}
+button{border:1px solid #3b5771;border-radius:9px;padding:8px 11px;min-height:44px;background:#152a41;color:var(--text);font:600 13px system-ui;cursor:pointer;white-space:nowrap}button:hover{background:#23415f}button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button[aria-pressed=true]{background:#22496a;border-color:#72a5cf}.primary{background:#245a83;border-color:#619acf}.buttons{justify-content:flex-start;flex-wrap:wrap}
+.metrics,.workspace{display:grid;gap:12px}.metrics{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px}.metric,.panel{border:1px solid var(--line);border-radius:13px;background:var(--panel);min-width:0}.metric{padding:12px 14px}.metric strong{display:block;margin-top:5px;font-size:21px;font-variant-numeric:tabular-nums}.metric small{display:block;color:var(--quiet);font-size:12px;margin-top:2px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 7px 2px 0;background:#ffc17e}#link[data-live=true] .dot{background:var(--good);box-shadow:0 0 9px #78ff9f65}
+.workspace{grid-template-columns:minmax(0,2fr) minmax(220px,1fr)}.panel{padding:14px}h2{margin:0;font-size:16px}.plot-head{margin-bottom:9px;flex-wrap:wrap}.plot-head .buttons{gap:5px}
+canvas{display:block;background:var(--plot);border-radius:9px;width:100%;height:clamp(365px,54vh,650px)}.footnote{font-size:12px;margin-top:8px}.target-list{padding:0;margin:12px 0;list-style:none;display:grid;gap:8px}.target-row{border:1px solid var(--line);border-left:4px solid var(--target);border-radius:9px;padding:10px;background:#13233a}.target-name{color:var(--target);font:600 12px ui-monospace,monospace}.measure{font-size:23px;letter-spacing:-.03em}.speed{font-size:14px;color:var(--quiet);white-space:nowrap}.empty{border:1px dashed var(--line);border-radius:9px;padding:12px;margin-top:12px}.aside-note{border-top:1px solid var(--line);padding-top:11px;font-size:12px;margin-top:15px}footer{margin-top:13px;font-size:12px;color:var(--quiet)}a{color:var(--accent)}
+body.scope{--bg:#07120c;--panel:#0c1d13;--plot:#081911;--line:#2b4c37;--text:#edf8ed;--quiet:#a8c8b3;--accent:#94ffb6;background:radial-gradient(ellipse at 25% 0,#143a24,transparent 65%),var(--bg)}
+.scope .logo,.scope button{background:#153b28;border-color:#3b6d4c}.scope button[aria-pressed=true]{background:#24583a;border-color:#79ba8c}.scope canvas{height:clamp(320px,61vh,670px)}.scope .target-row{background:#10281b}.scope .metric{padding-block:7px}.scope .title{margin-block:13px}
+@media(max-width:760px){.workspace{grid-template-columns:1fr}.title{align-items:start}.metrics{gap:7px}.metric{padding:9px 8px}.metric strong{font-size:16px}.metric-label{letter-spacing:.035em;font-size:10px}.metric small{font-size:11px}canvas,.scope canvas{height:clamp(285px,55vh,485px)}}
+@media(max-width:400px){.tag{font-size:9px}.title{flex-wrap:wrap}.panel{padding:10px}.measure{font-size:20px}}
+
+/* Plot-first layout */
+.title{margin:16px 0 12px;align-items:center}
+.status-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;margin-bottom:9px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font:600 12px ui-monospace,monospace;font-variant-numeric:tabular-nums;color:var(--quiet)}
+.status-bar>span+span{border-left:1px solid var(--line);padding-left:12px}
+.status-bar #link{font-weight:700;color:var(--text)}.status-bar #link[data-live=true]{color:var(--good)}.status-bar strong{color:var(--text);font-weight:650}
+.plot-panel{padding:12px}.plot-head h2{font-size:15px}.plot-frame{position:relative}
+.plot-panel canvas{height:clamp(365px,56vh,680px)}
+.scope .plot-panel canvas{height:clamp(360px,63vh,760px)}
+.plot-status{position:absolute;top:clamp(13px,3vh,28px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);pointer-events:none;margin:0;padding:9px 13px;border:1px solid var(--line);border-radius:9px;text-align:center;background:var(--panel);box-shadow:0 5px 20px #0003}
+.plot-status strong{display:block;font-size:14px;color:var(--text)}.plot-status span{display:block;font-size:12px;color:var(--quiet);margin-top:2px}
+.plot-status[data-state=live] strong{color:var(--good)}.plot-status[data-state=lost] strong{color:#ffca91}
+.plot-frame[data-empty=true] canvas{opacity:.65}
+.plot-note{margin-top:7px;font-size:12px}
+.target-strip{margin-top:9px}.target-strip .target-list{margin:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.target-strip .target-row{padding:7px 9px}.target-strip .measure{font-size:18px}.target-strip .targetline{gap:6px}.target-strip .speed{font-size:12px}
+@media(max-width:650px){.title p:not(.eyebrow){font-size:13px}.status-bar{padding:7px 8px;gap:6px 8px;font-size:11px}.status-bar>span+span{padding-left:7px}.plot-panel canvas,.scope .plot-panel canvas{height:clamp(300px,52vh,470px)}.target-strip .target-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:370px){.title{align-items:start}.plot-panel{padding:8px}.plot-status{top:12px}.target-strip .target-list{grid-template-columns:1fr}}
+.header-links{display:flex;align-items:center;gap:8px}.repo-link{white-space:nowrap;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:700 12px system-ui,sans-serif}.repo-link:hover{background:var(--panel);border-color:var(--accent)}@media(max-width:400px){.header-links .tag{display:none}}
+/* Appearance gallery */
+.gallery-button{font-size:12px}.appearance-dialog{width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text);padding:clamp(13px,3vw,22px)}
+.appearance-dialog::backdrop{background:#030b16b5}.appearance-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.appearance-head h2{font-size:23px}.appearance-note{font-size:14px}.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 0}
+.theme-card{display:grid;grid-template-columns:78px minmax(0,1fr);gap:11px;align-items:center;text-align:left;white-space:normal;min-height:99px;background:var(--panel);border:1px solid var(--line);color:var(--text);padding:8px 10px}.theme-card[aria-pressed=true]{background:var(--panel);outline:2px solid var(--accent);outline-offset:-2px}.theme-card:hover{border-color:var(--accent);background:var(--panel)}
+.theme-card strong,.theme-card small{display:block}.theme-card small{font-size:12px;font-weight:400;margin-top:4px;color:var(--quiet);line-height:1.3}.theme-thumb{height:61px;border-radius:7px;position:relative;overflow:hidden;background:var(--sw-bg);border:1px solid var(--sw-line)}
+.theme-thumb::before{content:"";position:absolute;inset:9px 8px 15px;border-radius:3px;background:var(--sw-plot);border:1px solid var(--sw-line)}
+.theme-thumb[data-plot=scope]::before{inset:7px auto auto 14px;width:38px;height:38px;border-radius:50%;box-shadow:inset 0 0 0 6px var(--sw-bg)}
+.theme-thumb::after{content:"";position:absolute;width:6px;height:6px;left:29px;top:24px;border-radius:100%;background:var(--sw-point);box-shadow:13px -8px 0 var(--sw-point)}
+.preview-bar{margin:0 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--accent);border-radius:8px;background:var(--panel)}.preview-bar span{flex:1 1 180px;font-size:13px}.preview-bar button{min-height:40px}
+.radar-workspace{min-width:0}.gallery-theme:not(.scope){color-scheme:var(--theme-mode);background:radial-gradient(ellipse at 18% 0,color-mix(in srgb,var(--accent) 12%,var(--bg)),transparent 72%),var(--bg)}
+.gallery-theme:not(.scope) :is(button,.primary,.logo){background:var(--theme-button);border-color:var(--line);color:var(--text)}
+.gallery-theme:not(.scope) :is(button[aria-pressed=true],button:hover,.repo-link:hover){background:color-mix(in srgb,var(--accent) 16%,var(--theme-button));border-color:var(--accent)}
+.gallery-theme:not(.scope) .target-row{background:var(--theme-card)}
+.gallery-theme[data-theme-layout=side]:not(.scope) .radar-workspace{display:grid;grid-template-columns:minmax(0,3fr) minmax(190px,1fr);gap:10px;align-items:start}
+.gallery-theme[data-theme-layout=side]:not(.scope) .radar-workspace:has(.target-strip[hidden]){grid-template-columns:minmax(0,1fr)}
+.gallery-theme[data-theme-layout=side]:not(.scope) .target-strip{margin:0}.gallery-theme[data-theme-layout=side]:not(.scope) .target-list{grid-template-columns:1fr}
+.gallery-theme[data-theme-layout=wall]:not(.scope) .plot-panel canvas{height:clamp(390px,65vh,830px)}
+.gallery-theme[data-theme-layout=wall]:not(.scope) .status-bar{font-size:16px}.gallery-theme[data-theme-layout=wall]:not(.scope) .target-strip .measure{font-size:29px}.gallery-theme[data-theme-layout=wall]:not(.scope) .target-strip .speed{font-size:16px}
+@media(max-width:700px){.gallery-theme[data-theme-layout=side]:not(.scope) .radar-workspace{grid-template-columns:minmax(0,1fr)}.gallery-theme[data-theme-layout=side]:not(.scope) .target-strip{margin-top:5px}.gallery-theme[data-theme-layout=side]:not(.scope) .target-list{grid-template-columns:repeat(2,minmax(0,1fr))}.gallery-theme[data-theme-layout=wall]:not(.scope) .plot-panel canvas{height:clamp(300px,52vh,470px)}.gallery-theme[data-theme-layout=wall]:not(.scope) .status-bar{font-size:12px}}
+@media(max-width:540px){.theme-grid{grid-template-columns:minmax(0,1fr)}.theme-card{min-height:76px}.header-links .tag{display:none}.header-links{gap:5px}.gallery-button{min-height:38px;padding:6px}.repo-link{padding:8px 6px}}
+@media(max-width:350px){.header-links .repo-link{font-size:10px}.gallery-theme[data-theme-layout=side]:not(.scope) .target-list{grid-template-columns:1fr}.gallery-theme[data-theme-layout=wall]:not(.scope) .target-strip .measure{font-size:20px}.gallery-theme[data-theme-layout=wall]:not(.scope) .target-strip .speed{font-size:12px}}
+
+
+/* Layouts are app code; contributed packages select one and supply data only. */
+#target-heading,#coordinates,#instrument-range{display:none}
+.theme-thumb[data-layout=instrument]{background:linear-gradient(90deg,var(--sw-bg) 73%,var(--sw-line) 73%,var(--sw-line) 76%,var(--sw-plot) 76%)}
+.theme-thumb[data-layout=worksheet]{background:repeating-linear-gradient(0deg,var(--sw-bg) 0 5px,var(--sw-line) 5px 6px,var(--sw-bg) 6px 9px)}
+.theme-thumb[data-layout=dispatch]::before{left:28px}
+.theme-thumb[data-layout=dispatch]::after{left:34px;box-shadow:13px -8px 0 var(--sw-point),-26px -6px 0 var(--sw-line),-26px 4px 0 var(--sw-line),-26px 14px 0 var(--sw-line)}
+.theme-thumb[data-layout=billboard]::before{inset:24px 8px 5px}
+.theme-thumb[data-layout=billboard]::after{top:34px;box-shadow:13px -8px 0 var(--sw-point),-20px -23px 0 var(--sw-line),-7px -23px 0 var(--sw-line),6px -23px 0 var(--sw-line),19px -23px 0 var(--sw-line)}
+[data-theme-layout=instrument] .radar-workspace,[data-theme-layout=dispatch] .radar-workspace{display:grid;gap:12px}
+[data-theme-layout=instrument] .radar-workspace{grid-template-columns:minmax(0,2fr) minmax(230px,1fr)}
+[data-theme-layout=instrument] #target-heading,[data-theme-layout=dispatch] #target-heading{display:block;margin:0 0 8px;color:var(--accent);font:700 12px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}
+[data-theme-layout=instrument] .target-strip,[data-theme-layout=dispatch] .target-strip{padding:14px;margin:0;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+[data-theme-layout=instrument] .target-list,[data-theme-layout=dispatch] .target-list{grid-template-columns:1fr}
+[data-theme-layout=instrument] .plot-panel canvas{height:clamp(350px,56vh,600px)}
+[data-theme-layout=instrument] .target-strip .measure{font:700 24px ui-monospace,monospace}
+[data-theme-layout=instrument] .gauge{display:block;width:100%;height:10px;margin-top:8px;accent-color:var(--target)}
+.gauge{display:none}
+[data-theme-layout=instrument] #instrument-range{display:block;color:var(--quiet);font:11px ui-monospace,monospace;margin-bottom:12px}
+[data-theme-layout=worksheet] main{max-width:1040px}
+[data-theme-layout=worksheet] .radar-workspace{display:grid;grid-template-areas:"table" "plot";gap:11px}
+[data-theme-layout=worksheet] .plot-panel{grid-area:plot}
+[data-theme-layout=worksheet] .plot-panel canvas{height:clamp(265px,42vh,480px)}
+[data-theme-layout=worksheet] .target-strip{display:none!important}
+[data-theme-layout=worksheet] #coordinates{display:table;grid-area:table;width:100%;border-spacing:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;text-align:left;font:14px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+#coordinates caption{text-align:left;font-weight:700;margin-bottom:6px;color:var(--text)}
+#coordinates :is(th,td){padding:9px clamp(5px,2vw,16px);border-bottom:1px solid var(--line)}
+#coordinates tbody tr:last-child :is(th,td){border-bottom:0}
+#coordinates thead{background:var(--theme-card)}
+[data-theme-layout=dispatch] .radar-workspace{grid-template-columns:minmax(205px,1fr) minmax(0,2.7fr);grid-template-areas:"rail plot"}
+[data-theme-layout=dispatch] .plot-panel{grid-area:plot}
+[data-theme-layout=dispatch] .target-strip{grid-area:rail}
+[data-theme-layout=dispatch] .target-row{border-left-width:2px}
+[data-theme-layout=dispatch] .target-strip .targetline{display:grid;grid-template-columns:1fr;gap:0}
+[data-theme-layout=dispatch] .target-strip .measure{font-size:28px}
+[data-theme-layout=dispatch] .target-strip .speed{font-size:15px}
+[data-theme-layout=dispatch] .target-row .position{display:block;color:var(--quiet);font:12px ui-monospace,monospace;margin-top:5px}
+.position{display:none}
+[data-theme-layout=billboard] main{max-width:1600px}
+[data-theme-layout=billboard] .status-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0;border:0;background:none}
+[data-theme-layout=billboard] .status-bar>span{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:5px;padding:9px 5px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:clamp(11px,1.35vw,20px);text-align:center}
+[data-theme-layout=billboard] #count{font-size:clamp(20px,3vw,39px);line-height:1}
+[data-theme-layout=billboard] .plot-panel canvas{height:clamp(340px,59vh,760px)}
+[data-theme-layout=billboard] .target-strip .measure{font-size:clamp(20px,3vw,40px)}
+@media(max-width:720px){
+ [data-theme-layout=instrument] .radar-workspace{grid-template-columns:minmax(0,1fr)}
+ [data-theme-layout=dispatch] .radar-workspace{grid-template-columns:minmax(0,1fr);grid-template-areas:"rail" "plot"}
+ [data-theme-layout=dispatch] .target-list,[data-theme-layout=instrument] .target-list{grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr))}
+ [data-theme-layout=billboard] .status-bar{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:480px){[data-theme-layout=worksheet] #coordinates{font-size:11px}}
+
+.view-tabs{display:flex;gap:7px;margin:8px 0 10px}.raw-panel{padding:clamp(12px,3vw,20px)}.raw-panel h2{margin-bottom:4px}.raw-panel p{font-size:13px}.raw-panel pre{margin:12px 0 0;padding:12px;background:var(--plot);border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:60vh;color:var(--text);font:13px/1.5 ui-monospace,monospace;tab-size:2}
+header strong .logo{display:block;flex:none;border:0;background:none;padding:0}</style></head>
+<body><main id="radar-app">
+<header><strong><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="27" fill="#071d45"/><circle cx="60" cy="60" r="43" fill="none" stroke="#55efff" stroke-width="3"/><circle cx="60" cy="60" r="25" fill="none" stroke="#55efff" stroke-width="2" opacity=".65"/><path d="M60 60V17A43 43 0 0 1 103 60Z" fill="#55efff"/><circle cx="79" cy="40" r="5" fill="#071d45"/><circle cx="79" cy="79" r="4" fill="#55efff"/><circle cx="60" cy="60" r="5" fill="#55efff"/></svg> pi-radar</strong><div class="header-links"><button class="appearance-button" type="button" id="appearance">Appearance</button><span class="tag">Local · LD2450</span><a class="repo-link" href="https://github.com/jpekala/pi-radar" target="_blank" rel="noopener noreferrer" aria-label="pi-radar repository on GitHub (opens in a new tab)">pi-radar ↗</a></div></header>
+<section class="title"><div><p class="eyebrow" id="eyebrow">01 / Room tracking</p><h1 id="heading">Tracking Desk</h1><p id="subtitle">A live view of moving targets, from your Pi.</p></div><button type="button" class="primary" id="mode">Fullscreen Scope</button></section>
+<div class="status-bar" aria-label="Radar status">
+<span id="link" role="status" data-live="false"><span class="dot" aria-hidden="true"></span><span id="link-text">Connecting</span></span>
+<span><strong id="count">—</strong> targets</span>
+<span id="rate">—</span><span id="age">No frame yet</span>
+</div>
+<section id="theme-preview" class="preview-bar" hidden aria-label="Theme preview">
+<span id="theme-preview-name"></span><button id="theme-apply" type="button">Apply theme</button><button id="theme-cancel" type="button">Cancel</button>
+</section>
+<nav class="view-tabs" aria-label="Radar views"><button id="dashboard-tab" type="button" aria-controls="dashboard-panel" aria-pressed="true">Dashboard</button><button id="raw-tab" type="button" aria-controls="raw-panel" aria-pressed="false">Raw Data</button></nav>
+<div class="radar-workspace" id="dashboard-panel"><section class="panel plot-panel">
+<div class="plot-head"><h2 id="plot-label">Room plot</h2><div class="buttons">
+<button id="meters" type="button" aria-label="Use meters" aria-pressed="true">m</button>
+<button id="feet" type="button" aria-label="Use feet" aria-pressed="false">ft</button>
+<button id="trails" type="button" aria-pressed="true">Trails on</button>
+</div></div>
+<div id="plot-frame" class="plot-frame" data-empty="true">
+<canvas id="radar" aria-label="Live top-down radar plot. The sensor is at the marked origin."></canvas>
+<div id="empty" class="plot-status" data-state="waiting"><strong id="empty-title">Connecting to radar</strong><span id="empty-detail">Waiting for the first radar frame.</span></div>
+</div>
+<p class="plot-note" id="plot-note">Shaded area is nominal detection coverage. Walls and placement affect range.</p>
+</section>
+<section class="target-strip" id="target-strip" aria-label="Current targets" hidden>
+<h2 id="target-heading"></h2><p id="instrument-range">Distance gauges show 0 to 6 m (0 to 19.7 ft).</p>
+<ul class="target-list" id="targets" aria-label="Current target measurements" hidden></ul>
+</section>
+<table id="coordinates" hidden><caption>Live target coordinates</caption><thead><tr><th scope="col">Target</th><th scope="col">X</th><th scope="col">Y</th><th scope="col">Range</th><th scope="col">Speed</th></tr></thead><tbody id="coordinate-rows"></tbody></table></div>
+<section id="raw-panel" class="panel raw-panel" aria-labelledby="raw-title" hidden><h2 id="raw-title">Raw radar data</h2><p>The latest decoded radar response, in its original field names and units. Read-only; nothing is recorded here.</p><pre id="raw-json" tabindex="0" aria-label="Latest radar JSON">Waiting for radar data.</pre></section>
+<footer><span id="app-version" class="app-version">v0.1.0</span> · Inspired by <a href="https://github.com/Stevee87/Arduino-ESP32-Radarproject" rel="noreferrer">Stevee87’s Arduino radar</a>.</footer>
+</main>
+<dialog id="appearance-dialog" class="appearance-dialog" aria-labelledby="appearance-title">
+<div class="appearance-head"><h2 id="appearance-title">UI Gallery</h2><button id="appearance-close" type="button">Close</button></div>
+<p class="appearance-note">Preview a look, then apply it to this browser. The radar keeps running.</p>
+<div class="theme-grid" id="theme-grid"></div>
+<div class="buttons" style="margin-top:12px"><button id="appearance-reset" type="button">Reset to Tracking Desk</button></div>
+</dialog>
+<script type="application/json" id="bundled-themes">[{"version":1,"id":"amber-console","name":"Amber Console","description":"Round scope with a separate bank of target distance gauges.","layout":"instrument","mode":"dark","plot":"scope","palette":{"bg":"#160e08","panel":"#21160e","plot":"#1a1009","line":"#5a3e26","text":"#ffefdb","quiet":"#d0ad8a","accent":"#ffc279","good":"#cfefa1","button":"#372215","card":"#2a1b11","grid":"#61432a","ink":"#ddab77","target1":"#ffbc68","target2":"#ffe695","target3":"#ff8f89","field":"#e48734"}},{"version":1,"id":"paper-grid","name":"Paper Grid","description":"Coordinates-first worksheet with a live table above the plot.","layout":"worksheet","mode":"light","plot":"grid","palette":{"bg":"#edf3f6","panel":"#ffffff","plot":"#f4f9fc","line":"#b7c9d7","text":"#182c42","quiet":"#455f74","accent":"#005585","good":"#146749","button":"#e2eff6","card":"#f0f6fa","grid":"#b4cad8","ink":"#526d84","target1":"#0075a8","target2":"#a44b1b","target3":"#7735a1","field":"#6cb6d8"}},{"version":1,"id":"split-station","name":"Split Station","description":"Left-hand telemetry rail with X/Y position, range and speed beside the map.","layout":"dispatch","mode":"dark","plot":"grid","palette":{"bg":"#071719","panel":"#0c2225","plot":"#081b1f","line":"#31545b","text":"#e8f6f3","quiet":"#a9c4c8","accent":"#70e7d5","good":"#a1efb2","button":"#173337","card":"#102930","grid":"#315b63","ink":"#9cbfc3","target1":"#6cebd1","target2":"#fbb675","target3":"#d1a5ff","field":"#48b1b2"}},{"version":1,"id":"wall-display","name":"Wall Display","description":"A room-scale view with oversized status tiles, live count and range readings.","layout":"billboard","mode":"dark","plot":"grid","palette":{"bg":"#100918","panel":"#1b1126","plot":"#100919","line":"#514069","text":"#f9efff","quiet":"#c6b4d4","accent":"#d3a8ff","good":"#a8f0c4","button":"#352447","card":"#2b1b3a","grid":"#513b6b","ink":"#c9aedf","target1":"#e1b4ff","target2":"#78ddff","target3":"#ffba91","field":"#b284ee"}}]</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('radar'), ctx=canvas.getContext('2d');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const palette={desk:['#81c5ff','#ffbc7b','#c5a6ff'],scope:['#94ffb6','#74d7ff','#ffcc80']};
+const trails=new Map(), slots=new Map();
+const THEME_COLORS=["bg","panel","plot","line","text","quiet","accent","good","button","card","grid","ink","target1","target2","target3","field"],THEME_VARS=['bg','panel','plot','line','text','quiet','accent','good','button','card'];
+const themeMap=new Map();let savedTheme='desk',previewTheme=null;
+
+let view='desk',unit='m',trailOn=!reduced.matches,targets=[],state='waiting',lastCounter=null,basis=null,hz=null,nativeScope=false,modeVersion=0,frameAge=null,ageTime=performance.now();
+let rawOpen=false,rawResponse=null;
+function renderRaw(){if(rawOpen)text('raw-json',rawResponse===null?(state==='lost'?'Radar data unavailable.':'Waiting for radar data.'):JSON.stringify(rawResponse,null,2));}
+function selectDataView(raw){rawOpen=raw;$('dashboard-panel').hidden=raw;$('raw-panel').hidden=!raw;$('dashboard-tab').setAttribute('aria-pressed',String(!raw));$('raw-tab').setAttribute('aria-pressed',String(raw));renderRaw();}
+$('dashboard-tab').addEventListener('click',()=>selectDataView(false));
+$('raw-tab').addEventListener('click',()=>selectDataView(true));
+function text(id,value){if($(id).textContent!==value)$(id).textContent=value;}
+function measurement(value,type){return type==='speed'?(value*(unit==='ft'?3.28084:1)).toFixed(2)+' '+unit+'/s':(value*(unit==='ft'?3.28084:1)).toFixed(2)+' '+unit;}
+function render(){
+  renderRaw();
+  const live=state==='live';
+  text('link-text',live?'Receiving':state==='lost'?'Signal lost':'Connecting');
+  $('link').dataset.live=String(live);
+  text('count',live?String(targets.length):'—');
+  text('rate',live&&hz!==null?hz.toFixed(1)+' Hz':'—');
+  text('age',frameAge===null?'No frame yet':(frameAge+(performance.now()-ageTime)/1000).toFixed(1)+' s since last frame');
+  const empty=targets.length===0,preset=currentTheme()?.layout;
+  $('coordinates').hidden=empty||preset!=='worksheet';
+  text('target-heading',preset==='instrument'?'Target instruments':'Tracking telemetry');
+  $('targets').hidden=empty;$('target-strip').hidden=empty;$('empty').hidden=!empty;
+  $('plot-frame').dataset.empty=String(empty);$('empty').dataset.state=state;
+  text('empty-title',live?'Radar live · Walk into view':state==='lost'?'Signal lost':'Connecting to radar');
+  text('empty-detail',live?'No moving targets in view.':state==='lost'?'No fresh radar frames. Check the sensor connection.':'Waiting for the first radar frame.');
+  for(const [slot,row] of slots){if(!targets.some(p=>p.slot===slot)){row.el.remove();row.tr?.remove();slots.delete(slot);}}
+  for(const p of targets){
+    if(!slots.has(p.slot)){
+      const position=document.createElement('small'),gauge=document.createElement('meter');
+      const el=document.createElement('li'),label=document.createElement('div'),line=document.createElement('div'),dist=document.createElement('strong'),speed=document.createElement('span');
+      el.className='target-row';label.className='target-name';line.className='targetline';dist.className='measure';speed.className='speed';
+      label.textContent='Target '+String(p.slot).padStart(2,'0');line.append(dist,speed);position.className='position';gauge.className='gauge';gauge.max=6;gauge.setAttribute('aria-label',label.textContent+' distance in meters');el.append(label,line,position,gauge);$('targets').append(el);slots.set(p.slot,{el,dist,speed,position,gauge});
+    }
+    const row=slots.get(p.slot);row.el.style.setProperty('--target',targetColor(p.slot));
+    const d=measurement(p.distance_mm/1000,'distance'),s=measurement(p.speed_cm_s/100,'speed');
+    if(row.dist.textContent!==d)row.dist.textContent=d;if(row.speed.textContent!==s)row.speed.textContent=s;
+    const x=measurement(p.x_mm/1000,'distance'),y=measurement(p.y_mm/1000,'distance');
+    const position='X '+x+' / Y '+y;
+    if(row.position.textContent!==position)row.position.textContent=position;
+    if(row.gauge.value!==p.distance_mm/1000)row.gauge.value=p.distance_mm/1000;
+    if(preset==='worksheet'){
+      if(!row.tr){
+        row.tr=document.createElement('tr');
+        row.cells=[document.createElement('th'),...Array.from({length:4},()=>document.createElement('td'))];
+        row.cells[0].setAttribute('scope','row'); row.tr.append(...row.cells);$('coordinate-rows').append(row.tr);
+      }
+      ['T'+String(p.slot).padStart(2,'0'),x,y,d,s].forEach((v,i)=>{if(row.cells[i].textContent!==v)row.cells[i].textContent=v;});
+    }
+  }
+}
+function apply(data,now){
+  if(!data||!Number.isInteger(data.frames)||typeof data.live!=='boolean'||!Array.isArray(data.targets))throw Error('Invalid radar response');
+  rawResponse=data;
+  const fresh=data.live&&Number.isFinite(data.age_s)&&data.age_s>=0&&data.age_s<2;
+  frameAge=Number.isFinite(data.age_s)&&data.age_s>=0?data.age_s:null;ageTime=now;
+  if(!fresh){state=frameAge===null&&data.frames===0?'waiting':'lost';targets=[];trails.clear();basis=null;hz=null;lastCounter=null;render();return;}
+  state='live';
+  const seen=new Set(),next=[];
+  for(const p of data.targets){
+    if(!p||!Number.isInteger(p.slot)||p.slot<1||p.slot>3||seen.has(p.slot)||!['x_mm','y_mm','speed_cm_s','distance_mm'].every(k=>Number.isFinite(p[k])))continue;
+    seen.add(p.slot);next.push(p);
+  }
+  for(const slot of trails.keys())if(!seen.has(slot))trails.delete(slot);
+  if(!basis||data.frames<basis.frames){basis={frames:data.frames,now};hz=null;trails.clear();}
+  else if(now-basis.now>=1000){hz=(data.frames-basis.frames)*1000/(now-basis.now);basis={frames:data.frames,now};}
+  if(trailOn&&lastCounter!==data.frames)for(const p of next){
+    let a=(trails.get(p.slot)||[]).filter(v=>now-v.t<3000);const prev=a.at(-1);
+    if(prev&&Math.hypot(p.x_mm-prev.x_mm,p.y_mm-prev.y_mm)>1000)a=[];
+    a.push({x_mm:p.x_mm,y_mm:p.y_mm,t:now});trails.set(p.slot,a.slice(-34));
+  }
+  lastCounter=data.frames;targets=next;render();
+}
+function signalLost(){rawResponse=null;state='lost';targets=[];trails.clear();basis=null;hz=null;lastCounter=null;render();}
+function line(a,b,c,d,color,dash=[]){ctx.beginPath();ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();ctx.setLineDash([]);}
+function circle(x,y,r,color,fill=false){ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);if(fill){ctx.fillStyle=color;ctx.fill();}else{ctx.strokeStyle=color;ctx.stroke();}}
+function label(value,x,y,color,align='left'){ctx.textAlign=align;ctx.fillStyle=color;ctx.font='11px ui-monospace, monospace';ctx.fillText(value,x,y);}
+const angle1=-5*Math.PI/6,angle2=-Math.PI/6;
+function sector(x,y,r,a,b,color){ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,r,a,b);ctx.closePath();ctx.fillStyle=color;ctx.fill();}
+function draw(now){
+  const W=canvas.clientWidth,H=canvas.clientHeight;
+  if(W&&H){
+    const dpr=Math.min(devicePixelRatio||1,2);
+    if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);}
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+    const th=currentTheme(),scope=view==='scope'||th?.plot==='scope',x=W/2,y=scope?H/2:H-34,s=scope?Math.min((W-40)/12,(H-46)/12):Math.min((W-58)/12,(H-90)/6);
+    const r=6*s,tick=unit==='ft'?1.524:2,grid=th?.palette.grid??(scope?'#315847':'#29435f'),ink=th?.palette.ink??(scope?'#9fceb1':'#91abc7');
+    if(scope){
+      circle(x,y,r+4,grid);for(let rr=tick;rr<=6;rr+=tick)circle(x,y,rr*s,grid);
+      for(let a=0;a<360;a+=30)line(x,y,x+r*Math.cos(a*Math.PI/180),y+r*Math.sin(a*Math.PI/180),grid,[3,5]);
+    } else {
+      for(let k=-2;k<=2;k++){const px=x+k*tick*s;line(px,y-r,px,y,grid,k===0?[4,5]:[]);label(String(Math.round(k*tick*(unit==='ft'?3.28084:1))),px,y+16,ink,'center');}
+      for(let k=0;k*tick<=6;k++){const py=y-k*tick*s;line(x-r,py,x+r,py,grid);label(Math.round(k*tick*(unit==='ft'?3.28084:1))+unit,x-r+3,py-4,ink);}
+    }
+    sector(x,y,r,angle1,angle2,th?th.palette.field+'32':scope?'#42dd7720':'#4b9fff22');
+    ctx.beginPath();ctx.arc(x,y,r,angle1,angle2);ctx.strokeStyle=ink;ctx.stroke();
+    for(const a of [angle1,angle2])line(x,y,x+r*Math.cos(a),y+r*Math.sin(a),ink);
+    if(scope&&state==='live'&&!reduced.matches){
+      const a=angle1+(angle2-angle1)*(now%3200)/3200;
+      for(let i=0;i<22;i++){const start=Math.max(angle1,a-(22-i)*.02),end=Math.max(start,a-(21-i)*.02);sector(x,y,r,start,end,th?th.palette.accent+Math.round((.025+i*.005)*255).toString(16).padStart(2,'0'):'rgba(115,255,151,'+(0.025+i*.005)+')');}
+      line(x,y,x+r*Math.cos(a),y+r*Math.sin(a),th?.palette.accent??'#a4ffc0');
+    }
+    if(scope)for(let k=tick;k<=6;k+=tick)label(Math.round(k*(unit==='ft'?3.28084:1))+unit,x+7,y-k*s+13,ink);
+    circle(x,y,4,th?.palette.ink??(scope?'#d3ffe0':'#d5eaff'),true);label('SENSOR',x,scope?y+22:H-6,ink,'center');
+    const px=v=>x+v.x_mm*s/1000,py=v=>y-v.y_mm*s/1000;
+    for(const t of targets){
+      const color=targetColor(t.slot),a=trails.get(t.slot)||[];
+      if(trailOn)for(let i=1;i<a.length;i++){
+        ctx.globalAlpha=Math.max(0,1-(now-a[i].t)/3000)*.65;
+        ctx.lineWidth=2;line(px(a[i-1]),py(a[i-1]),px(a[i]),py(a[i]),color);
+      }
+      ctx.globalAlpha=.18;circle(px(t),py(t),12,color,true);ctx.globalAlpha=1;circle(px(t),py(t),5,color,true);ctx.lineWidth=1;
+      label('T'+String(t.slot).padStart(2,'0'),Math.min(W-32,Math.max(4,px(t)+9)),Math.max(12,py(t)-9),color);
+    }
+    ctx.globalAlpha=1;
+  }
+  requestAnimationFrame(draw);
+}
+function updateViewText(){const scope=view==='scope',t=currentTheme();text('heading',scope?'Classic Scope':t?.name??'Tracking Desk');text('eyebrow',scope?'02 / Live scope':t?'Appearance / Local theme':'01 / Room tracking');text('subtitle',scope?'A classic scope display for the same live data.':t?.description??'A live view of moving targets, from your Pi.');text('mode',scope?'Back to Desk':'Fullscreen Scope');text('plot-label',scope||t?.plot==='scope'?'Field view':'Room plot');text('plot-note',scope||t?.plot==='scope'?'The sweep is decorative. The shaded sector shows nominal detection coverage.':'Shaded area is nominal detection coverage. Walls and placement affect range.');}
+function setView(v){view=v;document.body.classList.toggle('scope',v==='scope');displayTheme();}
+async function goDesk(){modeVersion++;nativeScope=false;setView('desk');if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});}
+$('mode').addEventListener('click',async()=>{
+  if(view==='scope'){if(previewTheme!==null||savedTheme==='scope')saveAppearance('desk');await goDesk();return;}
+  const v=++modeVersion;setView('scope');
+  try{if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();if(v===modeVersion)nativeScope=true;else if(document.fullscreenElement)await document.exitFullscreen();}}catch{/* scope still works without native fullscreen */}
+});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&nativeScope){nativeScope=false;setView('desk');}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$('appearance-dialog').open||document.fullscreenElement)return;if(previewTheme!==null){e.preventDefault?.();cancelAppearance();}else if(view==='scope'&&savedTheme!=='scope')goDesk();});
+function choose(u){unit=u;$('meters').setAttribute('aria-pressed',String(u==='m'));$('feet').setAttribute('aria-pressed',String(u==='ft'));render();}
+$('meters').addEventListener('click',()=>choose('m'));$('feet').addEventListener('click',()=>choose('ft'));
+function trailButton(){$('trails').setAttribute('aria-pressed',String(trailOn));text('trails',trailOn?'Trails on':'Trails off');}
+$('trails').addEventListener('click',()=>{trailOn=!trailOn;trails.clear();trailButton();});trailButton();
+async function poll(){try{
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),1250);
+  try{const res=await fetch('/api/live',{cache:'no-store',signal:controller.signal});if(!res.ok)throw Error('HTTP error');apply(await res.json(),performance.now());}
+  finally{clearTimeout(timeout);}
+}catch{signalLost();}finally{setTimeout(poll,100);}}
+
+function currentTheme(){return view==='desk'?themeMap.get(previewTheme??savedTheme):undefined;}
+function targetColor(slot){return currentTheme()?.palette['target'+slot]??palette[view][slot-1];}
+function displayTheme(){
+  const t=currentTheme();
+  document.body.classList.toggle('gallery-theme',!!t);
+  document.body.dataset.themeLayout=t?.layout??'wide';
+  for(const k of THEME_VARS){
+    const name=(k==='button'||k==='card')?'--theme-'+k:'--'+k;
+    if(t)document.body.style.setProperty(name,t.palette[k]);else document.body.style.removeProperty(name);
+  }
+  if(t)document.body.style.setProperty('--theme-mode',t.mode);else document.body.style.removeProperty('--theme-mode');
+  $('theme-preview').hidden=previewTheme===null;
+  if(previewTheme!==null)text('theme-preview-name','Previewing '+nameOf(previewTheme));
+  updateViewText();
+  render();
+}
+function nameOf(id){return id==='scope'?'Classic Scope':themeMap.get(id)?.name??'Tracking Desk';}
+function renderAppearance(){setView((previewTheme??savedTheme)==='scope'?'scope':'desk');}
+function cancelAppearance(){previewTheme=null;renderAppearance();$('appearance').focus();}
+function showGallery(){
+  const box=$('theme-grid');box.replaceChildren();
+  for(const id of ['desk','scope',...themeMap.keys()]){
+    const t=themeMap.get(id),scope=id==='scope';
+    const button=document.createElement('button'),thumb=document.createElement('span'),copy=document.createElement('span'),name=document.createElement('strong'),desc=document.createElement('small');
+    button.type='button';button.className='theme-card';button.dataset.theme=id;
+    button.setAttribute('aria-pressed',String((previewTheme??savedTheme)===id));
+    name.textContent=nameOf(id);desc.textContent=t?.description??(scope?'The green radar scope with range rings and a decorative sweep.':'The original blue plot-first layout.');
+    thumb.className='theme-thumb';thumb.setAttribute('aria-hidden','true');thumb.dataset.plot=t?.plot??(scope?'scope':'grid');thumb.dataset.layout=t?.layout??(scope?'scope':'desk');
+    for(const [key,val] of Object.entries({'bg':t?.palette.bg??(scope?'#07120c':'#091322'),'plot':t?.palette.plot??(scope?'#081911':'#142945'),'line':t?.palette.line??(scope?'#2b4c37':'#375471'),'point':t?.palette.target1??(scope?'#94ffb6':'#81c5ff')}))thumb.style.setProperty('--sw-'+key,val);
+    copy.append(name,desc);button.append(thumb,copy);
+    button.addEventListener('click',async()=>{
+      $('appearance-dialog').close();
+      if(view==='scope')await goDesk();
+      previewTheme=id;renderAppearance();$('theme-apply').focus();
+    });
+    box.append(button);
+  }
+  $('appearance-dialog').showModal();
+}
+function saveAppearance(id){savedTheme=id;previewTheme=null;try{localStorage.setItem('pi4-radar.theme.v1',id);}catch{}renderAppearance();}
+function initAppearance(){
+  for(const t of JSON.parse($('bundled-themes').textContent||'[]')){
+    if(t&&t.version===1&&!['desk','scope'].includes(t.id)&&/^[a-z][a-z0-9-]{1,39}$/.test(t.id)&&['wide','side','wall','instrument','worksheet','dispatch','billboard'].includes(t.layout)&&['light','dark'].includes(t.mode)&&['grid','scope'].includes(t.plot)&&THEME_COLORS.every(k=>typeof t.palette?.[k]==='string'&&/^#[0-9a-fA-F]{6}$/.test(t.palette[k])))themeMap.set(t.id,t);
+  }
+  try{const found=localStorage.getItem('pi4-radar.theme.v1');if(found==='scope'||themeMap.has(found))savedTheme=found;}catch{}
+  $('appearance').addEventListener('click',showGallery);
+  $('appearance-close').addEventListener('click',()=>$('appearance-dialog').close());
+  $('appearance-reset').addEventListener('click',async()=>{$('appearance-dialog').close();if(view==='scope')await goDesk();saveAppearance('desk');$('appearance').focus();});
+  $('theme-apply').addEventListener('click',()=>{if(previewTheme!==null)saveAppearance(previewTheme);$('appearance').focus();});
+  $('theme-cancel').addEventListener('click',cancelAppearance);
+  renderAppearance();
+}
+
+initAppearance();requestAnimationFrame(draw);poll();
+</script></body></html>
