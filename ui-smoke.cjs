@@ -1,8 +1,8 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const html=fs.readFileSync('index.html','utf8');
 const js=html.match(/<script>([\s\S]+)<\/script>/)[1];
-const els={},events={},memory=new Map(),transforms=[],noop=()=>{};
-const ctx=new Proxy({transform:(...m)=>transforms.push(m)},{get:(o,k)=>o[k]??noop});
+const els={},events={},memory=new Map(),transforms=[],labels=[],noop=()=>{};
+const ctx=new Proxy({transform:(...m)=>transforms.push(m),fillText:(text)=>labels.push(text)},{get:(o,k)=>o[k]??noop});
 class El {
  constructor(){this.children=[];this.style={setProperty:noop,removeProperty:noop};this.dataset={};this.handlers={};this.textContent='';this.clientWidth=390;this.clientHeight=360;this.classList={toggle:noop}}
  append(...xs){for(const x of xs){x.parent=this;this.children.push(x)}}
@@ -24,10 +24,10 @@ apply(data,1000);assert.equal(els['link-text'].textContent,'Receiving');assert.e
 assert.equal(els.targets.children[0].children[1].children[0].textContent,'1.88 m');
 assert.equal(els['rotation-status'].textContent,'0°');
 assert.equal(els['reset-rotation'].disabled,true);
-const rotate=els['rotate-plot'].handlers.click;
+const rotate=els['plot-rotate'].handlers.click;
 for(const [deg,m] of [[90,[0,1,-1,0,390,0]],[180,[-1,0,0,-1,390,360]],[270,[0,-1,1,0,0,360]],[0,null]]){
   rotate();assert.equal(els['rotation-status'].textContent,deg+'°');
-  transforms.length=0;run('draw(1020)');assert.deepEqual(transforms.at(-1)??null,m);
+  transforms.length=0;labels.length=0;run('draw(1020)');assert.equal(labels.filter(x=>x==='SENSOR').length,1);assert.ok(!labels.includes('0'));assert.ok(labels.includes('T01')&&labels.includes('T02'));assert.deepEqual(transforms.at(-1)??null,m);
 }
 rotate();assert.equal(run('readPlotRotation()'),1);
 els['reset-rotation'].handlers.click();assert.equal(run('readPlotRotation()'),0);
@@ -44,7 +44,7 @@ await els.mode.handlers.click();assert.equal(els.heading.textContent,'Classic Sc
 run('draw(2100)');await document.exitFullscreen();assert.equal(els.heading.textContent,'Tracking Desk');
 document.documentElement.requestFullscreen=async()=>{throw Error('unavailable')};
 await els.mode.handlers.click();assert.equal(els.heading.textContent,'Classic Scope');events.keydown({key:'Escape'});assert.equal(els.heading.textContent,'Tracking Desk');
-apply({...data,frames:12,targets:[]},2200);assert.equal(els['empty-title'].textContent,'Radar live · Walk into view');assert.equal(els['target-strip'].hidden,true);assert.equal(els.empty.hidden,false);assert.equal(els.count.textContent,'0');
+apply({...data,frames:12,targets:[]},2200);assert.equal(els['empty-title'].textContent,'Radar ready');assert.equal(els['target-strip'].hidden,true);assert.equal(els.empty.hidden,false);assert.equal(els.count.textContent,'0');
 apply({...data,frames:12,age_s:2.1,live:false},4300);assert.equal(els['link-text'].textContent,'Signal lost');assert.equal(els.targets.children.length,0);assert.equal(els['empty-title'].textContent,'Signal lost');
 apply({...data,frames:1},4600);assert.equal(els.count.textContent,'2');assert.equal(els.rate.textContent,'—');
 els['raw-tab'].handlers.click();run('signalLost()');assert.equal(els.targets.children.length,0);assert.equal(els['raw-json'].textContent,'Radar data unavailable.');

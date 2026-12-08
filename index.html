@@ -111,7 +111,13 @@ body.scope{--bg:#07120c;--panel:#0c1d13;--plot:#081911;--line:#2b4c37;--text:#ed
 
 .view-tabs{display:flex;gap:7px;margin:8px 0 10px}.raw-panel{padding:clamp(12px,3vw,20px)}.raw-panel h2{margin-bottom:4px}.raw-panel p{font-size:13px}.raw-panel pre{margin:12px 0 0;padding:12px;background:var(--plot);border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:60vh;color:var(--text);font:13px/1.5 ui-monospace,monospace;tab-size:2}
 .rotation-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 14px}.rotation-controls output{color:var(--quiet);min-width:3ch}.rotation-controls button:disabled{opacity:.55;cursor:default}
-header strong .logo{display:block;flex:none;border:0;background:none;padding:0}</style></head>
+header strong .logo{display:block;flex:none;border:0;background:none;padding:0}
+.plot-orient{display:inline-flex;min-height:40px;align-items:center;gap:7px;padding:0 9px!important;color:var(--accent)!important}
+.plot-orient svg{height:16px;width:16px;flex:none}.plot-orient output{min-width:3.5ch;font:700 12px ui-monospace,monospace;font-variant-numeric:tabular-nums;color:inherit}
+.plot-panel>.plot-status{position:static;transform:none;display:flex;align-items:center;justify-content:center;gap:5px 10px;flex-wrap:wrap;width:auto;max-width:none;margin:8px 0 0;padding:7px 10px;text-align:center;box-shadow:none}
+.plot-panel>.plot-status[hidden]{display:none}.plot-panel>.plot-status span{margin:0}.plot-panel>.plot-status strong{font-size:12px}
+.plot-frame[data-empty=true] canvas{opacity:.9}
+</style></head>
 <body><main id="radar-app">
 <header><strong><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="27" fill="#071d45"/><circle cx="60" cy="60" r="43" fill="none" stroke="#55efff" stroke-width="3"/><circle cx="60" cy="60" r="25" fill="none" stroke="#55efff" stroke-width="2" opacity=".65"/><path d="M60 60V17A43 43 0 0 1 103 60Z" fill="#55efff"/><circle cx="79" cy="40" r="5" fill="#071d45"/><circle cx="79" cy="79" r="4" fill="#55efff"/><circle cx="60" cy="60" r="5" fill="#55efff"/></svg> pi-radar</strong><div class="header-links"><button class="appearance-button" type="button" id="appearance">Appearance</button><span class="tag">Local · LD2450</span><a class="repo-link" href="https://github.com/jpekala/pi-radar" target="_blank" rel="noopener noreferrer" aria-label="pi-radar repository on GitHub (opens in a new tab)">pi-radar ↗</a></div></header>
 <section class="title"><div><p class="eyebrow" id="eyebrow">01 / Room tracking</p><h1 id="heading">Tracking Desk</h1><p id="subtitle">A live view of moving targets, from your Pi.</p></div><button type="button" class="primary" id="mode">Fullscreen Scope</button></section>
@@ -129,11 +135,12 @@ header strong .logo{display:block;flex:none;border:0;background:none;padding:0}<
 <button id="meters" type="button" aria-label="Use meters" aria-pressed="true">m</button>
 <button id="feet" type="button" aria-label="Use feet" aria-pressed="false">ft</button>
 <button id="trails" type="button" aria-pressed="true">Trails on</button>
+<button id="plot-rotate" class="plot-orient" type="button" title="Rotate the plot 90 degrees clockwise" aria-label="Rotate the plot 90 degrees clockwise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v6h-6M20 10a8 8 0 1 0-.7 7"/></svg><output id="plot-rotation-angle" aria-hidden="true">0°</output></button>
 </div></div>
 <div id="plot-frame" class="plot-frame" data-empty="true">
 <canvas id="radar" aria-label="Live top-down radar plot. The sensor is at the marked origin."></canvas>
-<div id="empty" class="plot-status" data-state="waiting"><strong id="empty-title">Connecting to radar</strong><span id="empty-detail">Waiting for the first radar frame.</span></div>
 </div>
+<div id="empty" class="plot-status" data-state="waiting"><strong id="empty-title">Connecting to radar</strong><span id="empty-detail">Waiting for the first radar frame.</span></div>
 <p class="plot-note" id="plot-note">Shaded area is nominal detection coverage. Walls and placement affect range.</p>
 </section>
 <section class="target-strip" id="target-strip" aria-label="Current targets" hidden>
@@ -174,10 +181,12 @@ function applyPlotRotation(turn){
 }
 function syncPlotRotation(){
   text('rotation-status',plotRotation*90+'°');
+  text('plot-rotation-angle',plotRotation*90+'°');
   $('reset-rotation').disabled=plotRotation===0;
   canvas.setAttribute('aria-label','Live top-down radar plot, rotated '+plotRotation*90+' degrees clockwise. The sensor is at the marked origin.');
 }
 $('rotate-plot').addEventListener('click',()=>applyPlotRotation((plotRotation+1)%4));
+$('plot-rotate').addEventListener('click',()=>applyPlotRotation((plotRotation+1)%4));
 $('reset-rotation').addEventListener('click',()=>{applyPlotRotation(0);$('rotate-plot').focus?.();});
 syncPlotRotation();
 let rawOpen=false,rawResponse=null;
@@ -200,7 +209,7 @@ function render(){
   text('target-heading',preset==='instrument'?'Target instruments':'Tracking telemetry');
   $('targets').hidden=empty;$('target-strip').hidden=empty;$('empty').hidden=!empty;
   $('plot-frame').dataset.empty=String(empty);$('empty').dataset.state=state;
-  text('empty-title',live?'Radar live · Walk into view':state==='lost'?'Signal lost':'Connecting to radar');
+  text('empty-title',live?'Radar ready':state==='lost'?'Signal lost':'Connecting to radar');
   text('empty-detail',live?'No moving targets in view.':state==='lost'?'No fresh radar frames. Check the sensor connection.':'Waiting for the first radar frame.');
   for(const [slot,row] of slots){if(!targets.some(p=>p.slot===slot)){row.el.remove();row.tr?.remove();slots.delete(slot);}}
   for(const p of targets){
@@ -276,13 +285,13 @@ function draw(now){
       ctx.textAlign=align;ctx.fillStyle=color;ctx.font='11px ui-monospace, monospace';
       ctx.fillText(value,x,y);ctx.restore();
     }
-    const th=currentTheme(),scope=view==='scope'||th?.plot==='scope',x=W/2,y=scope?H/2:H-34,s=scope?Math.max(0,Math.min((W-40)/12,(H-46)/12)):Math.max(0,Math.min((W-58)/12,(H-90)/6));
+    const th=currentTheme(),scope=view==='scope'||th?.plot==='scope',x=W/2,s=scope?Math.max(0,Math.min((W-40)/12,(H-46)/12)):Math.max(0,Math.min((W-58)/12,(H-90)/6)),y=scope?H/2:plotRotation%2?(H+6*s)/2:H-34;
     const r=6*s,tick=unit==='ft'?1.524:2,grid=th?.palette.grid??(scope?'#315847':'#29435f'),ink=th?.palette.ink??(scope?'#9fceb1':'#91abc7');
     if(scope){
       circle(x,y,r+4,grid);for(let rr=tick;rr<=6;rr+=tick)circle(x,y,rr*s,grid);
       for(let a=0;a<360;a+=30)line(x,y,x+r*Math.cos(a*Math.PI/180),y+r*Math.sin(a*Math.PI/180),grid,[3,5]);
     } else {
-      for(let k=-2;k<=2;k++){const px=x+k*tick*s;line(px,y-r,px,y,grid,k===0?[4,5]:[]);label(String(Math.round(k*tick*(unit==='ft'?3.28084:1))),px,y+16,ink,'center');}
+      for(let k=-2;k<=2;k++){const px=x+k*tick*s;line(px,y-r,px,y,grid,k===0?[4,5]:[]);if(k!==0)label(String(Math.round(k*tick*(unit==='ft'?3.28084:1))),px,y+16,ink,'center');}
       for(let k=0;k*tick<=6;k++){const py=y-k*tick*s;line(x-r,py,x+r,py,grid);label(Math.round(k*tick*(unit==='ft'?3.28084:1))+unit,x-r+3,py-4,ink);}
     }
     sector(x,y,r,angle1,angle2,th?th.palette.field+'32':scope?'#42dd7720':'#4b9fff22');
@@ -294,7 +303,7 @@ function draw(now){
       line(x,y,x+r*Math.cos(a),y+r*Math.sin(a),th?.palette.accent??'#a4ffc0');
     }
     if(scope)for(let k=tick;k<=6;k+=tick)label(Math.round(k*(unit==='ft'?3.28084:1))+unit,x+7,y-k*s+13,ink);
-    circle(x,y,4,th?.palette.ink??(scope?'#d3ffe0':'#d5eaff'),true);label('SENSOR',x,scope?y+22:H-6,ink,'center');
+    circle(x,y,4,th?.palette.ink??(scope?'#d3ffe0':'#d5eaff'),true);label('SENSOR',x,scope?y+22:y+28,ink,'center');
     const px=v=>x+v.x_mm*s/1000,py=v=>y-v.y_mm*s/1000;
     for(const t of targets){
       const color=targetColor(t.slot),a=trails.get(t.slot)||[];
