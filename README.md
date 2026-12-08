@@ -39,6 +39,10 @@ The four additional layouts are distinct dashboards: **Amber Console** uses dist
 Themes are bundled with the application and work offline. To submit a theme for review, see [Contribute a UI theme](CONTRIBUTING.md).
 
 
+### Rotate the plot
+
+In **Appearance**, choose **Rotate view 90°** to turn the plot clockwise. The coverage, grid, targets, and trails rotate together while labels stay upright. **Reset rotation** restores 0°. The local dashboard saves the angle in this browser; the public demo does not. Rotation does not alter the sensor, measurements, or Raw Data.
+
 ### Raw Data
 
 Select **Raw Data** next to **Dashboard** to see the latest decoded radar response as read-only JSON. It keeps the original field names and units and does not store or export readings. This is the response the app already receives, not a serial-byte capture.
