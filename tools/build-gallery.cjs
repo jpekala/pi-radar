@@ -12,6 +12,10 @@ const a=page.indexOf("function saveAppearance(id){"),b=page.indexOf("function in
 assert.ok(a>0&&b>a);
 page=page.slice(0,a)+"function saveAppearance(id){savedTheme=id;previewTheme=null;renderAppearance();}\n"+page.slice(b);
 page=page.replace(/^  try\{const found=localStorage\.getItem\([^\n]+\n/m,'');
+const storageStart=page.indexOf('// Plot preference storage is removed from the static gallery build.');
+const storageEnd=page.indexOf('// End plot preference storage.',storageStart);
+assert.ok(storageStart>=0&&storageEnd>storageStart);
+page=page.slice(0,storageStart)+'function readPlotRotation(){return 0;}\nfunction writePlotRotation(){}\n'+page.slice(storageEnd+'// End plot preference storage.'.length);
 const demo=[
 "let demoFrames=0;const demoEpoch=performance.now();",
 "function animateDemo(){",
