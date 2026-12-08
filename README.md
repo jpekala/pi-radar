@@ -6,6 +6,8 @@
 
 [**Open the interactive demo →**](https://jpekala.github.io/pi-radar/)
 
+**Featured in RTL-SDR Blog:** [pi-radar: A Live Browser Dashboard for the HLK-LD2450](<https://www.rtl-sdr.com/pi-radar-a-live-browser-dashboard-for-the-hlk-ld2450-24-ghz-mmwave-radar-on-a-raspberry-pi-4/>).
+
 ![Two simulated targets moving as the dashboard switches between Tracking Desk, Amber Console, and Split Station](docs/images/pi-radar-demo.gif)
 
 **A local dashboard for the HLK-LD2450 motion radar.** A Raspberry Pi 4 reads the sensor over GPIO serial and plots its targets in your browser. No cloud account, database, or Python packages required.
