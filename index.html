@@ -109,54 +109,220 @@ body.scope{--bg:#07120c;--panel:#0c1d13;--plot:#081911;--line:#2b4c37;--text:#ed
 }
 @media(max-width:480px){[data-theme-layout=worksheet] #coordinates{font-size:11px}}
 
-.view-tabs{display:flex;gap:7px;margin:8px 0 10px}.raw-panel{padding:clamp(12px,3vw,20px)}.raw-panel h2{margin-bottom:4px}.raw-panel p{font-size:13px}.raw-panel pre{margin:12px 0 0;padding:12px;background:var(--plot);border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:60vh;color:var(--text);font:13px/1.5 ui-monospace,monospace;tab-size:2}
+.view-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 10px}.raw-panel{padding:clamp(12px,3vw,20px)}.raw-panel h2{margin-bottom:4px}.raw-panel p{font-size:13px}.raw-panel pre{margin:12px 0 0;padding:12px;background:var(--plot);border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:60vh;color:var(--text);font:13px/1.5 ui-monospace,monospace;tab-size:2}
 .rotation-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 14px}.rotation-controls output{color:var(--quiet);min-width:3ch}.rotation-controls button:disabled{opacity:.55;cursor:default}
 header strong .logo{display:block;flex:none;border:0;background:none;padding:0}
+main>p[role=note]{display:flex;align-items:center;gap:10px;margin:0 0 11px!important;padding:8px 11px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:9px;background:var(--panel);font-size:12px}
+main>p[role=note]::before{content:"DEV";color:var(--accent);font:700 10px ui-monospace,monospace;letter-spacing:.14em}
 .plot-orient{display:inline-flex;min-height:40px;align-items:center;gap:7px;padding:0 9px!important;color:var(--accent)!important}
 .plot-orient svg{height:16px;width:16px;flex:none}.plot-orient output{min-width:3.5ch;font:700 12px ui-monospace,monospace;font-variant-numeric:tabular-nums;color:inherit}
 .plot-panel>.plot-status{position:static;transform:none;display:flex;align-items:center;justify-content:center;gap:5px 10px;flex-wrap:wrap;width:auto;max-width:none;margin:8px 0 0;padding:7px 10px;text-align:center;box-shadow:none}
 .plot-panel>.plot-status[hidden]{display:none}.plot-panel>.plot-status span{margin:0}.plot-panel>.plot-status strong{font-size:12px}
 .plot-frame[data-empty=true] canvas{opacity:.9}
-</style></head>
+
+.top-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.nav-control{display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:36px;padding:8px 11px;border:1px solid var(--line,#3f5871);border-radius:8px;background:var(--plot,#142338);color:var(--text,#e2eff9);font:700 12px system-ui,sans-serif;line-height:1.2;white-space:nowrap;text-decoration:none}
+a.nav-control:hover,button.nav-control:hover,.nav-control[aria-current=page]{border-color:var(--accent,#7aebdb);background:color-mix(in srgb,var(--accent,#7aebdb) 12%,var(--plot,#142338))}
+.nav-control:focus-visible{outline:2px solid var(--accent,#7aebdb);outline-offset:3px}
+.local-chip::before{content:"";width:6px;height:6px;background:#65d9a8;border-radius:50%}
+@media(max-width:540px){.header-links.top-controls{flex-wrap:wrap}.nav-control{min-height:40px}}
+
+.dual-raw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.dual-raw[hidden],#dual-status[hidden],#config-panel[hidden]{display:none}
+#front-status{color:var(--text)}#rear-status{color:var(--text)}
+.radar-switch{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700}
+.radar-switch input{width:21px;height:21px;accent-color:var(--accent)}
+.header-links .repo-link.nav-control{font-size:12px}
+@media(max-width:540px){header{flex-wrap:wrap;gap:8px}.dual-raw{grid-template-columns:minmax(0,1fr)}}
+
+/* Instrument Desk layers over the built-in default only. */
+.desk-only{display:none}.instrument-desk .desk-only{display:block}
+.instrument-desk{--bg:#0a1422;--panel:#101e2e;--plot:#0a1524;--line:#2a4159;--quiet:#a3b8cc;--accent:#9ad5ff}
+.instrument-desk main{max-width:1370px;padding-top:12px}
+.instrument-desk main>p[role=note]{padding:4px 8px;margin:0 0 8px!important;border-radius:6px}
+.instrument-desk header{padding:0 0 8px;row-gap:4px}
+.instrument-desk .header-links{gap:6px}
+.instrument-desk .nav-control{min-height:44px;background:var(--panel)}
+.instrument-desk .title{margin:12px 0 9px;gap:9px}
+.instrument-desk .title h1{font-size:clamp(25px,4vw,36px);letter-spacing:-.04em;margin:0 0 2px}
+.instrument-desk .title p:not(.eyebrow){font-size:13px}
+.instrument-desk .title .eyebrow{display:none}
+.instrument-desk .status-bar{background:transparent;border:0;border-block:1px solid var(--line);border-radius:0;padding:7px 2px;gap:5px 11px;margin:0}
+.instrument-desk .status-bar>span+span{padding-left:8px}
+.instrument-desk .feed-divider{opacity:.7;margin-inline:3px}
+.instrument-desk .view-tabs{gap:5px;margin:1px 0 10px;border-bottom:1px solid var(--line)}
+.instrument-desk .view-tabs button{border:0;border-radius:0;padding:8px 11px;background:transparent;color:var(--quiet);border-bottom:2px solid transparent}
+.instrument-desk .view-tabs button:hover,.instrument-desk .view-tabs button[aria-pressed=true]{color:var(--text);background:#15283d;border-bottom-color:var(--accent)}
+.instrument-desk .radar-workspace{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.instrument-desk .plot-head{gap:6px;margin-bottom:6px}
+.instrument-desk .plot-head h2,.instrument-desk .rail-title h2{font-size:15px}
+.instrument-desk #desk-plot-kicker{font-size:11px}
+.instrument-desk .plot-head button{min-height:44px}
+.instrument-desk .plot-panel canvas{height:clamp(330px,53vh,640px);background:radial-gradient(ellipse at 50% 50%,#10281d,#07130f 76%);border:1px solid #244d37}
+.instrument-desk .plot-panel>.plot-status{justify-content:flex-start;text-align:left}
+.instrument-desk .scope-key{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;color:var(--quiet);font-size:12px}
+.instrument-desk .scope-key span{display:inline-flex;gap:6px;align-items:center}
+.instrument-desk .scope-key i{width:8px;height:8px;border-radius:50%;background:#8dffa8}
+.instrument-desk .target-strip{padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--panel);margin:0;min-width:0}
+.instrument-desk .rail-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;gap:8px}
+.instrument-desk #target-heading{display:block;margin:0}
+.instrument-desk #rail-count{color:var(--quiet);background:var(--plot);border:1px solid var(--line);border-radius:5px;padding:2px 6px;font:700 12px ui-monospace,monospace}
+.instrument-desk #instrument-range{display:none}
+.instrument-desk .target-strip .target-row{background:var(--plot);padding:8px 10px}
+.instrument-desk .target-name{letter-spacing:.035em}
+.instrument-desk .desk-empty{border-top:1px solid var(--line);padding-top:9px;font-size:13px}
+@media(min-width:920px){.instrument-desk .radar-workspace{grid-template-columns:minmax(0,1fr) clamp(220px,23vw,290px);align-items:start}.instrument-desk .target-strip .target-list{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:540px){
+ .instrument-desk main{padding-inline:10px}
+ .instrument-desk .header-links{gap:5px}
+ .instrument-desk .nav-control{padding-inline:8px}
+ .instrument-desk .title .primary{min-height:44px}
+ .instrument-desk .plot-panel canvas{height:clamp(275px,49vh,445px)}
+ .instrument-desk .view-tabs{gap:1px}
+ .instrument-desk .view-tabs button{padding-inline:8px}
+ .instrument-desk .status-bar #rate,.instrument-desk .status-bar #age{display:none}
+}
+/* Meridian: the readouts are siblings of the canvas, never overlays. */
+.instrument-desk{--bg:#060f16;--panel:#0a1922;--plot:#071721;--line:#244653;--text:#e0f4f5;--quiet:#9ebcc3;--accent:#70f2dc;--good:#70f2dc;--button:#10303a;--card:#0a1b24}
+.instrument-desk .view-tabs button:hover,.instrument-desk .view-tabs button[aria-pressed=true]{background:#12323a}
+.instrument-desk .radar-workspace{display:block}
+.instrument-desk .target-strip,.instrument-desk .scope-key{display:none}
+.instrument-desk .plot-panel canvas{height:clamp(350px,60vh,690px);background:radial-gradient(ellipse,#10333d,#081821 75%);border-color:#27505a}
+.meridian-feed,.meridian-tracks{display:none}
+.instrument-desk .meridian-layout{display:grid;min-width:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"plot plot" "front rear" "fronttracks reartracks";gap:10px;align-items:start}
+.instrument-desk .meridian-layout:not([data-dual=true]){grid-template-areas:"plot plot" "front fronttracks"}
+.instrument-desk .meridian-layout .plot-frame{grid-area:plot;min-width:0}
+.instrument-desk .meridian-feed:not([hidden]),.instrument-desk .meridian-tracks:not([hidden]){display:block;min-width:0;border:1px solid var(--line);border-top:2px solid #468783;border-radius:9px;background:linear-gradient(165deg,#10252d,var(--plot) 80%);padding:10px 12px;color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.meridian-layout h3{margin:0 0 6px;color:var(--quiet);font:700 11px/1.3 ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}
+.meridian-feed p,.meridian-tracks p{margin:0;color:var(--quiet);font-size:12px}
+.meridian-feed strong{display:block;color:var(--accent);margin-bottom:4px;font-size:15px}
+.meridian-feed[data-live=false] strong{color:var(--quiet)}
+.meridian-tracks{min-height:98px}
+.meridian-tracks ul{list-style:none;padding:0;margin:0;font:12px/1.45 ui-monospace,monospace}
+.meridian-tracks li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:5px 0;border-top:1px solid var(--line)}
+.meridian-tracks b{color:var(--accent)}
+.meridian-tracks span{color:var(--quiet)}
+.meridian-front{grid-area:front}.meridian-rear{grid-area:rear}.meridian-front-tracks{grid-area:fronttracks}.meridian-rear-tracks{grid-area:reartracks}
+@media(min-width:900px){
+ .instrument-desk .meridian-layout{grid-template-columns:minmax(146px,18%) minmax(0,1fr) minmax(146px,18%);grid-template-rows:auto 1fr auto;grid-template-areas:"front plot rear" ". plot ." "fronttracks plot reartracks"}
+ .instrument-desk .meridian-layout:not([data-dual=true]){grid-template-areas:"front plot ." ". plot ." ". plot fronttracks"}
+}
+@media(max-width:500px){
+ .instrument-desk .plot-panel canvas{height:clamp(250px,47vh,380px)}
+ .instrument-desk .meridian-feed:not([hidden]),.instrument-desk .meridian-tracks:not([hidden]){padding:8px}
+}
+/* Full Scope follows the navy/cyan Meridian reference. */
+.instrument-desk{--bg:#0e1422;--panel:#0c1b29;--plot:#0c1b29;--line:#254453;--text:#e5f6ff;--quiet:#9cb9cd;--accent:#64e9f7;--good:#64e9f7;--button:#122a39;--card:#102332;background:var(--bg)}
+.instrument-desk .plot-panel canvas{background:#0c1b29;border-color:#254453}
+body.scope.instrument-desk{--bg:#0e1422;--panel:#0c1b29;--plot:#0c1b29;--line:#254453;--text:#e5f6ff;--quiet:#9cb9cd;--accent:#64e9f7;--good:#64e9f7;background:var(--bg)}
+.scope.instrument-desk main{max-width:1680px;padding:10px clamp(10px,3.1vw,45px)}
+.scope.instrument-desk button,.scope.instrument-desk .logo{background:#122a39;border-color:#315060}
+.scope.instrument-desk button[aria-pressed=true]{background:#193849;border-color:#64e9f7}
+.scope.instrument-desk .plot-panel{padding:0;border:0;background:transparent;box-shadow:none}
+.scope.instrument-desk .plot-head{margin:0 0 10px}
+.scope.instrument-desk .status-bar{display:none}
+.scope.instrument-desk .meridian-layout{
+ background-color:#0c1b29;background-image:linear-gradient(#123044 1px,transparent 1px),linear-gradient(90deg,#123044 1px,transparent 1px);
+ background-size:32px 32px;border:1px solid #254453;padding:12px clamp(8px,2.4vw,36px);gap:9px 12px;
+}
+.scope.instrument-desk .plot-panel canvas{background:transparent;border:0;border-radius:0;height:clamp(280px,65vh,760px)}
+.scope.instrument-desk .meridian-feed:not([hidden]),.scope.instrument-desk .meridian-tracks:not([hidden]){background:transparent;border:0;border-radius:0;padding:6px 0}
+.scope.instrument-desk .meridian-feed h3{font-size:15px;color:var(--accent);font-weight:500}
+.scope.instrument-desk .meridian-feed strong{font:13px/1.5 ui-monospace,monospace;color:var(--text);text-transform:uppercase}
+.scope.instrument-desk .meridian-feed p,.scope.instrument-desk .meridian-tracks p{font:11px/1.5 ui-monospace,monospace}
+.scope.instrument-desk .meridian-tracks{border-top:1px solid var(--line)!important;margin-top:8px;min-height:90px}
+.scope.instrument-desk .meridian-tracks li{font-size:11px;gap:4px;line-height:1.5;padding:5px 0}
+.scope.instrument-desk .meridian-tracks li span{white-space:pre-line}
+.scope.instrument-desk .plot-note{padding-top:4px}
+@media(min-width:900px){
+ .scope.instrument-desk .meridian-layout[data-dual=true]{grid-template-columns:minmax(150px,17%) minmax(0,1fr) minmax(150px,17%);grid-template-rows:auto auto 1fr;grid-template-areas:"front plot rear" "fronttracks plot reartracks" ". plot .";padding-top:clamp(15px,6vh,70px)}
+ .scope.instrument-desk .meridian-layout:not([data-dual=true]){grid-template-areas:"front plot ." "fronttracks plot ." ". plot .";grid-template-rows:auto auto 1fr}
+}
+@media(max-width:899px){
+ .scope.instrument-desk .plot-panel canvas{height:clamp(230px,48vh,470px)}
+}
+@media(max-height:480px) and (min-width:600px){
+ .scope.instrument-desk .plot-panel canvas{height:clamp(180px,58vh,280px)}
+}
+/* The full instrument fits in the viewport rather than scrolling the circle. */
+.scope.instrument-desk .plot-head{margin-bottom:5px}
+.scope.instrument-desk #desk-plot-kicker{display:none}
+.scope.instrument-desk .scope-columns{display:grid;grid-template-columns:3em repeat(3,minmax(0,1fr));gap:4px;white-space:nowrap;font:11px/1.6 ui-monospace,monospace;color:var(--quiet)}
+.scope-columns,.instrument-desk:not(.scope) .scope-columns{display:none}
+.scope.instrument-desk .meridian-tracks h3{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.scope.instrument-desk .meridian-tracks li{grid-template-columns:3em minmax(0,1fr);border:0;padding-block:3px}
+.scope.instrument-desk .meridian-tracks li>span{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.scope.instrument-desk .meridian-tracks li>span>span{white-space:nowrap;color:var(--text)}
+@media(min-width:900px){
+ .scope.instrument-desk .meridian-layout[data-dual=true]{padding-top:9px}
+ .scope.instrument-desk .meridian-feed{margin-top:clamp(24px,6vh,54px)}
+ .scope.instrument-desk .plot-panel canvas{height:clamp(270px,calc(100dvh - 280px),760px)}
+}
+@media(max-width:440px){
+ .scope.instrument-desk .meridian-layout[data-dual=true]{grid-template-areas:"plot plot" "front front" "fronttracks fronttracks" "rear rear" "reartracks reartracks"}
+ .scope.instrument-desk .meridian-layout:not([data-dual=true]){grid-template-areas:"plot plot" "front front" "fronttracks fronttracks"}
+}
+/* Center the complete instrument; allow natural scrolling when it cannot fit. */
+body.meridian-full{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+.scope.instrument-desk.meridian-full main{width:100%;max-width:clamp(1480px,94vw,2520px);margin:auto;flex:none}
+.meridian-full main>p[role=note]{display:none}
+.meridian-full #dashboard-panel canvas{height:clamp(220px,calc(100dvh - 355px),min(1120px,62vw))}
+@media(max-width:899px){
+ .meridian-full #dashboard-panel canvas{height:clamp(200px,39dvh,410px)}
+}
+@media(max-height:500px) and (min-width:600px){
+ .meridian-full #dashboard-panel canvas{height:clamp(158px,48dvh,240px)}
+}
+</style>
+</head>
 <body><main id="radar-app">
-<header><strong><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="27" fill="#071d45"/><circle cx="60" cy="60" r="43" fill="none" stroke="#55efff" stroke-width="3"/><circle cx="60" cy="60" r="25" fill="none" stroke="#55efff" stroke-width="2" opacity=".65"/><path d="M60 60V17A43 43 0 0 1 103 60Z" fill="#55efff"/><circle cx="79" cy="40" r="5" fill="#071d45"/><circle cx="79" cy="79" r="4" fill="#55efff"/><circle cx="60" cy="60" r="5" fill="#55efff"/></svg> pi-radar</strong><div class="header-links"><button class="appearance-button" type="button" id="appearance">Appearance</button><span class="tag">Local · LD2450</span><a class="repo-link" href="https://github.com/jpekala/pi-radar" target="_blank" rel="noopener noreferrer" aria-label="pi-radar repository on GitHub (opens in a new tab)">pi-radar ↗</a></div></header>
-<section class="title"><div><p class="eyebrow" id="eyebrow">01 / Room tracking</p><h1 id="heading">Tracking Desk</h1><p id="subtitle">A live view of moving targets, from your Pi.</p></div><button type="button" class="primary" id="mode">Fullscreen Scope</button></section>
+<header><strong><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="27" fill="#071d45"/><circle cx="60" cy="60" r="43" fill="none" stroke="#55efff" stroke-width="3"/><circle cx="60" cy="60" r="25" fill="none" stroke="#55efff" stroke-width="2" opacity=".65"/><path d="M60 60V17A43 43 0 0 1 103 60Z" fill="#55efff"/><circle cx="79" cy="40" r="5" fill="#071d45"/><circle cx="79" cy="79" r="4" fill="#55efff"/><circle cx="60" cy="60" r="5" fill="#55efff"/></svg> pi-radar</strong><div class="header-links top-controls"><button class="appearance-button nav-control" type="button" id="appearance">Appearance</button><span class="nav-control local-chip" title="Runs on your local Pi">Local</span><a class="repo-link nav-control" href="https://github.com/jpekala/pi-radar" target="_blank" rel="noopener noreferrer" aria-label="pi-radar repository on GitHub (opens in a new tab)">pi-radar ↗</a></div></header>
+<section class="title"><div class="desk-title"><p class="eyebrow" id="eyebrow">01 / Room tracking</p><h1 id="heading">Meridian</h1><p id="subtitle">A live view of moving targets, from your Pi.</p></div><button type="button" class="primary" id="mode">Fullscreen Scope</button></section>
 <div class="status-bar" aria-label="Radar status">
 <span id="link" role="status" data-live="false"><span class="dot" aria-hidden="true"></span><span id="link-text">Connecting</span></span>
-<span><strong id="count">—</strong> targets</span>
-<span id="rate">—</span><span id="age">No frame yet</span>
+<span><strong id="count">—</strong> <span id="count-label">targets</span></span>
+<span id="rate">—</span><span id="age">No frame yet</span><span id="dual-status" role="status" aria-label="Sensor connections" hidden><span id="front-status">Front: connecting</span><span class="feed-divider" aria-hidden="true"> / </span><span id="rear-status">Rear: connecting</span></span>
 </div>
 <section id="theme-preview" class="preview-bar" hidden aria-label="Theme preview">
 <span id="theme-preview-name"></span><button id="theme-apply" type="button">Apply theme</button><button id="theme-cancel" type="button">Cancel</button>
 </section>
-<nav class="view-tabs" aria-label="Radar views"><button id="dashboard-tab" type="button" aria-controls="dashboard-panel" aria-pressed="true">Dashboard</button><button id="raw-tab" type="button" aria-controls="raw-panel" aria-pressed="false">Raw Data</button></nav>
+<nav class="view-tabs" aria-label="Radar views"><button id="dashboard-tab" type="button" aria-controls="dashboard-panel" aria-pressed="true">Dashboard</button><button id="raw-tab" type="button" aria-controls="raw-panel" aria-pressed="false">Raw Data</button><button id="config-tab" type="button" aria-controls="config-panel" aria-pressed="false">Config</button></nav>
 <div class="radar-workspace" id="dashboard-panel"><section class="panel plot-panel">
-<div class="plot-head"><h2 id="plot-label">Room plot</h2><div class="buttons">
+<div class="plot-head"><div><h2 id="plot-label">Room plot</h2><p id="desk-plot-kicker" class="desk-only">Coverage &amp; movement</p></div><div class="buttons">
 <button id="meters" type="button" aria-label="Use meters" aria-pressed="true">m</button>
 <button id="feet" type="button" aria-label="Use feet" aria-pressed="false">ft</button>
 <button id="trails" type="button" aria-pressed="true">Trails on</button>
 <button id="plot-rotate" class="plot-orient" type="button" title="Rotate the plot 90 degrees clockwise" aria-label="Rotate the plot 90 degrees clockwise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v6h-6M20 10a8 8 0 1 0-.7 7"/></svg><output id="plot-rotation-angle" aria-hidden="true">0°</output></button>
 </div></div>
-<div id="plot-frame" class="plot-frame" data-empty="true">
+<div class="meridian-layout" id="meridian-layout" data-dual="false"><div id="plot-frame" class="plot-frame" data-empty="true">
 <canvas id="radar" aria-label="Live top-down radar plot. The sensor is at the marked origin."></canvas>
 </div>
+<section class="meridian-feed meridian-front" id="meridian-front"><h3>Front / F</h3><strong id="meridian-front-state">Connecting</strong><p id="meridian-front-timing">Waiting for frames</p></section>
+<section class="meridian-feed meridian-rear" id="meridian-rear" hidden><h3>Rear / R</h3><strong id="meridian-rear-state">Connecting</strong><p id="meridian-rear-timing">Waiting for frames</p></section>
+<section class="meridian-tracks meridian-front-tracks" id="meridian-front-tracks"><h3>Front tracks</h3><p id="meridian-front-empty">Waiting for frames</p><div id="meridian-front-columns" class="scope-columns" hidden aria-hidden="true"><span>ID</span><span></span><span></span><span></span></div><ul id="meridian-front-rows" hidden></ul></section>
+<section class="meridian-tracks meridian-rear-tracks" id="meridian-rear-tracks" hidden><h3>Rear tracks</h3><p id="meridian-rear-empty">Waiting for frames</p><div id="meridian-rear-columns" class="scope-columns" hidden aria-hidden="true"><span>ID</span><span></span><span></span><span></span></div><ul id="meridian-rear-rows" hidden></ul></section>
+</div>
 <div id="empty" class="plot-status" data-state="waiting"><strong id="empty-title">Connecting to radar</strong><span id="empty-detail">Waiting for the first radar frame.</span></div>
-<p class="plot-note" id="plot-note">Shaded area is nominal detection coverage. Walls and placement affect range.</p>
+<div class="scope-key" id="scope-key" hidden><span><i aria-hidden="true"></i>Front</span><span><i aria-hidden="true"></i>Rear</span></div><p class="plot-note" id="plot-note">Shaded area is nominal detection coverage. Walls and placement affect range.</p>
 </section>
 <section class="target-strip" id="target-strip" aria-label="Current targets" hidden>
-<h2 id="target-heading"></h2><p id="instrument-range">Distance gauges show 0 to 6 m (0 to 19.7 ft).</p>
+<div class="rail-title"><h2 id="target-heading"></h2><span id="rail-count" class="desk-only" aria-hidden="true">0</span></div><p id="desk-empty" class="desk-empty" hidden></p><p id="instrument-range">Distance gauges show 0 to 6 m (0 to 19.7 ft).</p>
 <ul class="target-list" id="targets" aria-label="Current target measurements" hidden></ul>
 </section>
 <table id="coordinates" hidden><caption>Live target coordinates</caption><thead><tr><th scope="col">Target</th><th scope="col">X</th><th scope="col">Y</th><th scope="col">Range</th><th scope="col">Speed</th></tr></thead><tbody id="coordinate-rows"></tbody></table></div>
-<section id="raw-panel" class="panel raw-panel" aria-labelledby="raw-title" hidden><h2 id="raw-title">Raw radar data</h2><p>The latest decoded radar response, in its original field names and units. Read-only; nothing is recorded here.</p><pre id="raw-json" tabindex="0" aria-label="Latest radar JSON">Waiting for radar data.</pre></section>
-<footer><span id="app-version" class="app-version">v0.1.0</span> · Inspired by <a href="https://github.com/Stevee87/Arduino-ESP32-Radarproject" rel="noreferrer">Stevee87’s Arduino radar</a>.</footer>
+<section id="raw-panel" class="panel raw-panel" aria-labelledby="raw-title" hidden><h2 id="raw-title">Decoded sensor reports</h2><p>Front sensor in single mode. The latest decoded radar response, in its original field names and units. Read-only; nothing is recorded here.</p><pre id="raw-json" tabindex="0" aria-label="Latest radar JSON">Waiting for radar data.</pre><div class="dual-raw" id="dual-raw" hidden><section><h3>Front</h3><pre id="raw-front" tabindex="0" aria-label="Latest front radar JSON"></pre></section><section><h3>Rear</h3><pre id="raw-rear" tabindex="0" aria-label="Latest rear radar JSON"></pre></section></div></section>
+<section id="config-panel" class="panel raw-panel" aria-labelledby="config-title" hidden>
+<h2 id="config-title">Config</h2><p>Turn on Dual Radar to show the front and rear sensors on this dashboard. Off uses only the front sensor.</p>
+<label class="radar-switch"><input type="checkbox" role="switch" id="dual-switch" disabled aria-describedby="config-feedback"> Dual Radar</label>
+<p id="config-feedback" role="status"></p></section>
+<footer><span id="app-version" class="app-version">v0.2.0</span> · Inspired by <a href="https://github.com/Stevee87/Arduino-ESP32-Radarproject" rel="noreferrer">Stevee87’s Arduino radar</a>.</footer>
 </main>
 <dialog id="appearance-dialog" class="appearance-dialog" aria-labelledby="appearance-title">
 <div class="appearance-head"><h2 id="appearance-title">UI Gallery</h2><button id="appearance-close" type="button">Close</button></div>
 <p class="appearance-note">Preview a look, then apply it to this browser. The radar keeps running.</p>
 <div class="rotation-controls" role="group" aria-label="Radar plot orientation"><button id="rotate-plot" type="button">Rotate view 90°</button><output id="rotation-status" aria-label="Current rotation" aria-live="polite">0°</output><button id="reset-rotation" type="button">Reset rotation</button></div>
 <div class="theme-grid" id="theme-grid"></div>
-<div class="buttons" style="margin-top:12px"><button id="appearance-reset" type="button">Reset to Tracking Desk</button></div>
+<div class="buttons" style="margin-top:12px"><button id="appearance-reset" type="button">Reset to Meridian</button></div>
 </dialog>
 <script type="application/json" id="bundled-themes">[{"version":1,"id":"amber-console","name":"Amber Console","description":"Round scope with a separate bank of target distance gauges.","layout":"instrument","mode":"dark","plot":"scope","palette":{"bg":"#160e08","panel":"#21160e","plot":"#1a1009","line":"#5a3e26","text":"#ffefdb","quiet":"#d0ad8a","accent":"#ffc279","good":"#cfefa1","button":"#372215","card":"#2a1b11","grid":"#61432a","ink":"#ddab77","target1":"#ffbc68","target2":"#ffe695","target3":"#ff8f89","field":"#e48734"}},{"version":1,"id":"paper-grid","name":"Paper Grid","description":"Coordinates-first worksheet with a live table above the plot.","layout":"worksheet","mode":"light","plot":"grid","palette":{"bg":"#edf3f6","panel":"#ffffff","plot":"#f4f9fc","line":"#b7c9d7","text":"#182c42","quiet":"#455f74","accent":"#005585","good":"#146749","button":"#e2eff6","card":"#f0f6fa","grid":"#b4cad8","ink":"#526d84","target1":"#0075a8","target2":"#a44b1b","target3":"#7735a1","field":"#6cb6d8"}},{"version":1,"id":"split-station","name":"Split Station","description":"Left-hand telemetry rail with X/Y position, range and speed beside the map.","layout":"dispatch","mode":"dark","plot":"grid","palette":{"bg":"#071719","panel":"#0c2225","plot":"#081b1f","line":"#31545b","text":"#e8f6f3","quiet":"#a9c4c8","accent":"#70e7d5","good":"#a1efb2","button":"#173337","card":"#102930","grid":"#315b63","ink":"#9cbfc3","target1":"#6cebd1","target2":"#fbb675","target3":"#d1a5ff","field":"#48b1b2"}},{"version":1,"id":"wall-display","name":"Wall Display","description":"A room-scale view with oversized status tiles, live count and range readings.","layout":"billboard","mode":"dark","plot":"grid","palette":{"bg":"#100918","panel":"#1b1126","plot":"#100919","line":"#514069","text":"#f9efff","quiet":"#c6b4d4","accent":"#d3a8ff","good":"#a8f0c4","button":"#352447","card":"#2b1b3a","grid":"#513b6b","ink":"#c9aedf","target1":"#e1b4ff","target2":"#78ddff","target3":"#ffba91","field":"#b284ee"}}]</script>
 <script>
@@ -168,6 +334,7 @@ const trails=new Map(), slots=new Map();
 const THEME_COLORS=["bg","panel","plot","line","text","quiet","accent","good","button","card","grid","ink","target1","target2","target3","field"],THEME_VARS=['bg','panel','plot','line','text','quiet','accent','good','button','card'];
 const themeMap=new Map();let savedTheme='desk',previewTheme=null;
 
+let dualEnabled=false, sourceLive={front:false,rear:false};
 let view='desk',unit='m',trailOn=!reduced.matches,targets=[],state='waiting',lastCounter=null,basis=null,hz=null,nativeScope=false,modeVersion=0,frameAge=null,ageTime=performance.now();
 // Plot preference storage is removed from the static gallery build.
 function readPlotRotation(){try{const v=localStorage.getItem('pi-radar.rotation.v1');return /^[0-3]$/.test(v??'')?Number(v):0;}catch{return 0;}}
@@ -183,43 +350,65 @@ function syncPlotRotation(){
   text('rotation-status',plotRotation*90+'°');
   text('plot-rotation-angle',plotRotation*90+'°');
   $('reset-rotation').disabled=plotRotation===0;
-  canvas.setAttribute('aria-label','Live top-down radar plot, rotated '+plotRotation*90+' degrees clockwise. The sensor is at the marked origin.');
+  canvas.setAttribute('aria-label',(dualEnabled?'Live front and rear radar plot, rotated ':'Live top-down radar plot, rotated ')+plotRotation*90+' degrees clockwise. Sensors are at the marked origin.');
 }
 $('rotate-plot').addEventListener('click',()=>applyPlotRotation((plotRotation+1)%4));
 $('plot-rotate').addEventListener('click',()=>applyPlotRotation((plotRotation+1)%4));
 $('reset-rotation').addEventListener('click',()=>{applyPlotRotation(0);$('rotate-plot').focus?.();});
 syncPlotRotation();
 let rawOpen=false,rawResponse=null;
-function renderRaw(){if(rawOpen)text('raw-json',rawResponse===null?(state==='lost'?'Radar data unavailable.':'Waiting for radar data.'):JSON.stringify(rawResponse,null,2));}
-function selectDataView(raw){rawOpen=raw;$('dashboard-panel').hidden=raw;$('raw-panel').hidden=!raw;$('dashboard-tab').setAttribute('aria-pressed',String(!raw));$('raw-tab').setAttribute('aria-pressed',String(raw));renderRaw();}
-$('dashboard-tab').addEventListener('click',()=>selectDataView(false));
-$('raw-tab').addEventListener('click',()=>selectDataView(true));
+function renderRaw(){
+  if(!rawOpen)return;
+  $('raw-json').hidden=dualEnabled;$('dual-raw').hidden=!dualEnabled;
+  const fmt=v=>v==null?(state==='lost'?'Radar data unavailable.':'Waiting for radar data.'):JSON.stringify(v,null,2);
+  if(dualEnabled){text('raw-front',fmt(rawResponse?.front));text('raw-rear',fmt(rawResponse?.rear));}
+  else text('raw-json',fmt(rawResponse?.front));
+}
+function selectDataView(which){
+
+  rawOpen=which==='raw';
+  for(const name of ['dashboard','raw','config']){
+    $(name+'-panel').hidden=which!==name;
+    $(name+'-tab').setAttribute('aria-pressed',String(which===name));
+  }
+  if(which==='config')loadConfig();
+  renderRaw();
+}
+for(const name of ['dashboard','raw','config'])$(name+'-tab').addEventListener('click',()=>selectDataView(name));
 function text(id,value){if($(id).textContent!==value)$(id).textContent=value;}
 function measurement(value,type){return type==='speed'?(value*(unit==='ft'?3.28084:1)).toFixed(2)+' '+unit+'/s':(value*(unit==='ft'?3.28084:1)).toFixed(2)+' '+unit;}
 function render(){
-  renderRaw();
+  renderRaw();renderMeridian();
   const live=state==='live';
-  text('link-text',live?'Receiving':state==='lost'?'Signal lost':'Connecting');
+  text('link-text',dualEnabled?(live?'Receiving':'Unavailable'):sensorState('front'));
   $('link').dataset.live=String(live);
+  $('dual-status').hidden=!dualEnabled;
+  text('front-status','Front: '+sensorState('front'));
+  text('rear-status','Rear: '+sensorState('rear'));
   text('count',live?String(targets.length):'—');
+  text('count-label',targets.length===1?'target':'targets');
+  $('scope-key').hidden=!dualEnabled||!isInstrumentDesk();
+  text('rail-count',live?String(targets.length):'—');
   text('rate',live&&hz!==null?hz.toFixed(1)+' Hz':'—');
   text('age',frameAge===null?'No frame yet':(frameAge+(performance.now()-ageTime)/1000).toFixed(1)+' s since last frame');
   const empty=targets.length===0,preset=currentTheme()?.layout;
   $('coordinates').hidden=empty||preset!=='worksheet';
-  text('target-heading',preset==='instrument'?'Target instruments':'Tracking telemetry');
-  $('targets').hidden=empty;$('target-strip').hidden=empty;$('empty').hidden=!empty;
+  text('target-heading',isInstrumentDesk()?'Live tracks':preset==='instrument'?'Target instruments':'Tracking telemetry');
+  $('targets').hidden=empty;$('target-strip').hidden=empty&&!isInstrumentDesk();$('empty').hidden=!empty;
+  $('desk-empty').hidden=!empty||!isInstrumentDesk();
+  if(empty)text('desk-empty',state==='live'?'No tracks right now. New tracks appear here.':state==='lost'?'Waiting for the sensor connection to recover.':'Waiting for the first radar frame.');
   $('plot-frame').dataset.empty=String(empty);$('empty').dataset.state=state;
   text('empty-title',live?'Radar ready':state==='lost'?'Signal lost':'Connecting to radar');
   text('empty-detail',live?'No moving targets in view.':state==='lost'?'No fresh radar frames. Check the sensor connection.':'Waiting for the first radar frame.');
-  for(const [slot,row] of slots){if(!targets.some(p=>p.slot===slot)){row.el.remove();row.tr?.remove();slots.delete(slot);}}
+  for(const [slot,row] of slots){if(!targets.some(p=>p.key===slot)){row.el.remove();row.tr?.remove();slots.delete(slot);}}
   for(const p of targets){
-    if(!slots.has(p.slot)){
+    if(!slots.has(p.key)){
       const position=document.createElement('small'),gauge=document.createElement('meter');
       const el=document.createElement('li'),label=document.createElement('div'),line=document.createElement('div'),dist=document.createElement('strong'),speed=document.createElement('span');
       el.className='target-row';label.className='target-name';line.className='targetline';dist.className='measure';speed.className='speed';
-      label.textContent='Target '+String(p.slot).padStart(2,'0');line.append(dist,speed);position.className='position';gauge.className='gauge';gauge.max=6;gauge.setAttribute('aria-label',label.textContent+' distance in meters');el.append(label,line,position,gauge);$('targets').append(el);slots.set(p.slot,{el,dist,speed,position,gauge});
+      label.textContent=dualEnabled?(p.sensor==='rear'?'Rear ':'Front ')+String(p.slot).padStart(2,'0'):'Target '+String(p.slot).padStart(2,'0');line.append(dist,speed);position.className='position';gauge.className='gauge';gauge.max=6;gauge.setAttribute('aria-label',label.textContent+' distance in meters');el.append(label,line,position,gauge);$('targets').append(el);slots.set(p.key,{el,dist,speed,position,gauge});
     }
-    const row=slots.get(p.slot);row.el.style.setProperty('--target',targetColor(p.slot));
+    const row=slots.get(p.key);const name=dualEnabled?(p.sensor==='rear'?'Rear ':'Front ')+String(p.slot).padStart(2,'0'):'Target '+String(p.slot).padStart(2,'0');if(row.el.firstChild.textContent!==name){row.el.firstChild.textContent=name;row.gauge.setAttribute('aria-label',name+' distance in meters');}row.el.style.setProperty('--target',pointColor(p));
     const d=measurement(p.distance_mm/1000,'distance'),s=measurement(p.speed_cm_s/100,'speed');
     if(row.dist.textContent!==d)row.dist.textContent=d;if(row.speed.textContent!==s)row.speed.textContent=s;
     const x=measurement(p.x_mm/1000,'distance'),y=measurement(p.y_mm/1000,'distance');
@@ -232,33 +421,100 @@ function render(){
         row.cells=[document.createElement('th'),...Array.from({length:4},()=>document.createElement('td'))];
         row.cells[0].setAttribute('scope','row'); row.tr.append(...row.cells);$('coordinate-rows').append(row.tr);
       }
-      ['T'+String(p.slot).padStart(2,'0'),x,y,d,s].forEach((v,i)=>{if(row.cells[i].textContent!==v)row.cells[i].textContent=v;});
+      [pointLabel(p),x,y,d,s].forEach((v,i)=>{if(row.cells[i].textContent!==v)row.cells[i].textContent=v;});
     }
   }
 }
-function apply(data,now){
-  if(!data||!Number.isInteger(data.frames)||typeof data.live!=='boolean'||!Array.isArray(data.targets))throw Error('Invalid radar response');
-  rawResponse=data;
-  const fresh=data.live&&Number.isFinite(data.age_s)&&data.age_s>=0&&data.age_s<2;
-  frameAge=Number.isFinite(data.age_s)&&data.age_s>=0?data.age_s:null;ageTime=now;
-  if(!fresh){state=frameAge===null&&data.frames===0?'waiting':'lost';targets=[];trails.clear();basis=null;hz=null;lastCounter=null;render();return;}
-  state='live';
-  const seen=new Set(),next=[];
-  for(const p of data.targets){
-    if(!p||!Number.isInteger(p.slot)||p.slot<1||p.slot>3||seen.has(p.slot)||!['x_mm','y_mm','speed_cm_s','distance_mm'].every(k=>Number.isFinite(p[k])))continue;
-    seen.add(p.slot);next.push(p);
-  }
-  for(const slot of trails.keys())if(!seen.has(slot))trails.delete(slot);
-  if(!basis||data.frames<basis.frames){basis={frames:data.frames,now};hz=null;trails.clear();}
-  else if(now-basis.now>=1000){hz=(data.frames-basis.frames)*1000/(now-basis.now);basis={frames:data.frames,now};}
-  if(trailOn&&lastCounter!==data.frames)for(const p of next){
-    let a=(trails.get(p.slot)||[]).filter(v=>now-v.t<3000);const prev=a.at(-1);
-    if(prev&&Math.hypot(p.x_mm-prev.x_mm,p.y_mm-prev.y_mm)>1000)a=[];
-    a.push({x_mm:p.x_mm,y_mm:p.y_mm,t:now});trails.set(p.slot,a.slice(-34));
-  }
-  lastCounter=data.frames;targets=next;render();
+const feedTiming={front:{counter:null,basis:null,hz:null},rear:{counter:null,basis:null,hz:null}};
+function sensorState(sensor){const d=rawResponse?.[sensor];if(sourceLive[sensor])return d?.targets?.length?'Motion':'Quiet';return ({waiting:'Waiting for first frame',stale:'Stale · unavailable',disconnected:'Disconnected'})[d?.status]||'Unavailable';}
+function renderMeridian(){
+ const enabled=isInstrumentDesk(), layout=$('meridian-layout');
+ layout.dataset.dual=String(dualEnabled);
+ if(!enabled)return;
+ for(const sensor of ['front','rear']){
+   const id='meridian-'+sensor,on=sensor==='front'||dualEnabled,live=sourceLive[sensor];
+   $(id).hidden=$(id+'-tracks').hidden=!on;
+   if(!on){$(id+'-rows').replaceChildren();continue;}
+   $(id).dataset.live=String(live);
+   const age=rawResponse?.[sensor]?.age_s,rate=feedTiming[sensor].hz;
+   text(id+'-state',sensorState(sensor));
+   text(id+'-timing',live?(rate===null?'Measuring frame rate':rate.toFixed(1)+' frames/s')+' / '+age.toFixed(2)+' s old'+(view==='meridian-scope'?' / '+targets.filter(p=>p.sensor===sensor).length+' track'+(targets.filter(p=>p.sensor===sensor).length===1?'':'s'):''):sensorState(sensor));
+   const points=targets.filter(p=>p.sensor===sensor),list=$(id+'-rows'),empty=$(id+'-empty');
+   empty.hidden=points.length>0;list.hidden=!empty.hidden;
+   const full=view==='meridian-scope',cols=$(id+'-columns');
+   cols.hidden=!full||!points.length;
+   if(full)for(const [i,heading] of ['X '+unit,'Y '+unit,unit+'/s'].entries())if(cols.children[i+1].textContent!==heading)cols.children[i+1].textContent=heading;
+   text(id+'-empty',live?'No moving targets':sensorState(sensor));
+   while(list.children.length>points.length)list.lastElementChild.remove();
+   for(let i=0;i<points.length;i++){
+     const p=points[i];
+     if(!list.children[i]){const row=document.createElement('li');row.append(document.createElement('b'),document.createElement('span'));list.append(row);}
+     const [label,values]=list.children[i].children;
+     const idText=(sensor==='front'?'F':'R')+String(p.slot).padStart(2,'0');
+     if(label.textContent!==idText)label.textContent=idText;
+     const sign=sensor==='rear'?-1:1, signed=(n,m)=>{const v=n*m*(unit==='ft'?3.28084:1);return (v>=0?'+':'')+v.toFixed(2);};
+     if(full){
+       const coords=[signed(sign*p.x_mm,0.001),signed(sign*p.y_mm,0.001),signed(p.speed_cm_s,0.01)];
+       if(values.children.length!==3)values.replaceChildren(...coords.map(()=>document.createElement('span')));
+       const names=['Sensor X ','Sensor Y ','Signed speed '];
+       coords.forEach((v,i)=>{const cell=values.children[i], spoken=names[i]+v+' '+unit+(i===2?'/s':'');if(cell.textContent!==v)cell.textContent=v;if(cell.title!==spoken){cell.title=spoken;cell.setAttribute('aria-label',spoken);}});
+     }else{
+       const summary='Range '+measurement(p.distance_mm/1000,'distance')+' / Speed '+measurement(p.speed_cm_s/100,'speed');
+       if(values.textContent!==summary)values.textContent=summary;
+     }
+   }
+ }
 }
-function signalLost(){rawResponse=null;state='lost';targets=[];trails.clear();basis=null;hz=null;lastCounter=null;render();}
+function pointLabel(p){return (dualEnabled?(p.sensor==='rear'?'R':'F'):'T')+String(p.slot).padStart(2,'0');}
+function pointColor(p){return isInstrumentDesk()?'#64e9f7':targetColor(p.slot);}
+function readFeed(sensor,d,now){
+ const timing=feedTiming[sensor];
+ const age=Number.isFinite(d?.age_s)&&d.age_s>=0?d.age_s:null;
+ const fresh=d?.live===true&&age!==null&&age<2&&Number.isInteger(d.frames)&&Array.isArray(d.targets);
+ sourceLive[sensor]=fresh;
+ const prefix=sensor+':';
+ const seen=new Set(), points=[];
+ if(fresh){
+  for(const p of d.targets){
+   if(!p||!Number.isInteger(p.slot)||p.slot<1||p.slot>3||seen.has(p.slot)||!['x_mm','y_mm','speed_cm_s','distance_mm'].every(k=>Number.isFinite(p[k])))continue;
+   seen.add(p.slot);
+   const direction=sensor==='rear'?-1:1;
+   points.push({...p,key:prefix+p.slot,sensor,x_mm:direction*p.x_mm,y_mm:direction*p.y_mm});
+  }
+ }
+ const reset=!fresh||(timing.counter!==null&&d.frames<timing.counter);
+ for(const k of trails.keys())if(k.startsWith(prefix)&&(reset||!seen.has(Number(k.slice(prefix.length)))))trails.delete(k);
+ if(!fresh){timing.counter=null;timing.basis=null;timing.hz=null;return {age,points};}
+ if(!timing.basis||reset){timing.basis={frames:d.frames,now};timing.hz=null;}
+ else if(now-timing.basis.now>=1000){timing.hz=(d.frames-timing.basis.frames)*1000/(now-timing.basis.now);timing.basis={frames:d.frames,now};}
+ if(trailOn&&timing.counter!==d.frames)for(const p of points){
+  let a=(trails.get(p.key)||[]).filter(v=>now-v.t<3000);const prev=a.at(-1);
+  if(prev&&Math.hypot(p.x_mm-prev.x_mm,p.y_mm-prev.y_mm)>1000)a=[];
+  a.push({x_mm:p.x_mm,y_mm:p.y_mm,t:now});trails.set(p.key,a.slice(-34));
+ }
+ timing.counter=d.frames;
+ return {age,points};
+}
+function apply(data,now){
+ if(!data||typeof data.dual_enabled!=='boolean'||!data.front||!data.rear)throw Error('Invalid radar response');
+ const changed=dualEnabled!==data.dual_enabled;
+ dualEnabled=data.dual_enabled;rawResponse=data;
+ const front=readFeed('front',data.front,now),rear=readFeed('rear',dualEnabled?data.rear:null,now);
+ targets=[...front.points,...rear.points];
+ const ages=[sourceLive.front?front.age:null,sourceLive.rear?rear.age:null].filter(a=>a!==null);
+ frameAge=ages.length?Math.min(...ages):front.age;ageTime=now;
+ state=ages.length?'live':(data.front.status==='waiting'||(dualEnabled&&data.rear.status==='waiting'))?'waiting':'lost';
+ hz=sourceLive.front?feedTiming.front.hz:feedTiming.rear.hz;
+ lastCounter=feedTiming.front.counter;
+
+ if(changed){updateViewText();syncPlotRotation();}
+ render();
+}
+function signalLost(){
+ rawResponse=null;state='lost';targets=[];trails.clear();lastCounter=null;hz=null;frameAge=null;
+ for(const k of ['front','rear']){sourceLive[k]=false;feedTiming[k]={counter:null,basis:null,hz:null};}
+ render();
+}
 function line(a,b,c,d,color,dash=[]){ctx.beginPath();ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();ctx.setLineDash([]);}
 function circle(x,y,r,color,fill=false){ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);if(fill){ctx.fillStyle=color;ctx.fill();}else{ctx.strokeStyle=color;ctx.stroke();}}
 function plotMatrix(width,height,turn){return [[1,0,0,1,0,0],[0,1,-1,0,width,0],[-1,0,0,-1,width,height],[0,-1,1,0,0,height]][turn];}
@@ -285,64 +541,108 @@ function draw(now){
       ctx.textAlign=align;ctx.fillStyle=color;ctx.font='11px ui-monospace, monospace';
       ctx.fillText(value,x,y);ctx.restore();
     }
-    const th=currentTheme(),scope=view==='scope'||th?.plot==='scope',x=W/2,s=scope?Math.max(0,Math.min((W-40)/12,(H-46)/12)):Math.max(0,Math.min((W-58)/12,(H-90)/6)),y=scope?H/2:plotRotation%2?(H+6*s)/2:H-34;
-    const r=6*s,tick=unit==='ft'?1.524:2,grid=th?.palette.grid??(scope?'#315847':'#29435f'),ink=th?.palette.ink??(scope?'#9fceb1':'#91abc7');
-    if(scope){
-      circle(x,y,r+4,grid);for(let rr=tick;rr<=6;rr+=tick)circle(x,y,rr*s,grid);
-      for(let a=0;a<360;a+=30)line(x,y,x+r*Math.cos(a*Math.PI/180),y+r*Math.sin(a*Math.PI/180),grid,[3,5]);
+    const th=currentTheme(),scope=view==='scope'||th?.plot==='scope',instrument=isInstrumentDesk(),round=dualEnabled||scope||instrument,x=W/2,s=round?Math.max(0,Math.min((W-(instrument?74:54))/12,(H-(instrument?72:60))/12)):Math.max(0,Math.min((W-58)/12,(H-90)/6)),y=round?H/2:plotRotation%2?(H+6*s)/2:H-34;
+    if(s<1){requestAnimationFrame(draw);return;}
+    const r=6*s,tick=unit==='ft'?1.524:2,grid=instrument?'#244956':th?.palette.grid??(scope?'#315847':'#29435f'),ink=instrument?'#9bc3d7':th?.palette.ink??(scope?'#9fceb1':'#91abc7');
+    if(round){
+      if(instrument||scope)circle(x,y,r+4,instrument?'#0a2231':th?.palette.panel??'#101f1b',true);
+      if(instrument){
+        // Fill the whole instrument face, including the gaps between sensor wedges.
+        ctx.save();
+        ctx.beginPath();ctx.arc(x,y,r+4,0,2*Math.PI);ctx.clip();
+        const step=s*Math.max(.5,Math.ceil(22/Math.max(s,1))),cells=Math.ceil((r+4)/step);
+        for(let i=-cells;i<=cells;i++){
+          line(x+i*step,y-r-4,x+i*step,y+r+4,'#153746');
+          line(x-r-4,y+i*step,x+r+4,y+i*step,'#153746');
+        }
+        ctx.restore();
+      }
+      circle(x,y,r+4,grid);for(let rr=view==='meridian-scope'?1:tick;rr<=6;rr+=view==='meridian-scope'?1:tick)circle(x,y,rr*s,grid);
+      for(let a=0;a<360;a+=instrument?15:30){
+        const theta=(a-90)*Math.PI/180,dx=Math.cos(theta),dy=Math.sin(theta);
+        line(x,y,x+r*dx,y+r*dy,grid,instrument?[]:[3,5]);
+        if(instrument&&r>64){
+          const major=a%30===0, cardinal=a%90===0, inner=r+4, outer=r+(major?10:7);
+          line(x+inner*dx,y+inner*dy,x+outer*dx,y+outer*dy,ink);
+          if((r>=125&&major)||cardinal)label(String(a).padStart(3,'0'),x+(r+21)*dx,y+(r+21)*dy+4,ink,'center');
+        }
+      }
     } else {
       for(let k=-2;k<=2;k++){const px=x+k*tick*s;line(px,y-r,px,y,grid,k===0?[4,5]:[]);if(k!==0)label(String(Math.round(k*tick*(unit==='ft'?3.28084:1))),px,y+16,ink,'center');}
       for(let k=0;k*tick<=6;k++){const py=y-k*tick*s;line(x-r,py,x+r,py,grid);label(Math.round(k*tick*(unit==='ft'?3.28084:1))+unit,x-r+3,py-4,ink);}
     }
-    sector(x,y,r,angle1,angle2,th?th.palette.field+'32':scope?'#42dd7720':'#4b9fff22');
-    ctx.beginPath();ctx.arc(x,y,r,angle1,angle2);ctx.strokeStyle=ink;ctx.stroke();
-    for(const a of [angle1,angle2])line(x,y,x+r*Math.cos(a),y+r*Math.sin(a),ink);
-    if(scope&&state==='live'&&!reduced.matches){
-      const a=angle1+(angle2-angle1)*(now%3200)/3200;
-      for(let i=0;i<22;i++){const start=Math.max(angle1,a-(22-i)*.02),end=Math.max(start,a-(21-i)*.02);sector(x,y,r,start,end,th?th.palette.accent+Math.round((.025+i*.005)*255).toString(16).padStart(2,'0'):'rgba(115,255,151,'+(0.025+i*.005)+')');}
-      line(x,y,x+r*Math.cos(a),y+r*Math.sin(a),th?.palette.accent??'#a4ffc0');
+    const wedge=instrument?'#43cde82a':th?th.palette.field+'32':scope?'#42dd7720':'#4b9fff22';
+    function drawCoverage(offset,name){
+      const lo=angle1+offset,hi=angle2+offset;
+      sector(x,y,r,lo,hi,wedge);
+      ctx.beginPath();ctx.arc(x,y,r,lo,hi);ctx.strokeStyle=ink;ctx.stroke();
+      for(const a of [lo,hi])line(x,y,x+r*Math.cos(a),y+r*Math.sin(a),ink);
+      if(dualEnabled){
+        const signed=offset===0?-1:1;
+        const inset=instrument?r*.74:r+13;
+        label(name,x,y+signed*inset+4,ink,'center');
+      }
     }
-    if(scope)for(let k=tick;k<=6;k+=tick)label(Math.round(k*(unit==='ft'?3.28084:1))+unit,x+7,y-k*s+13,ink);
-    circle(x,y,4,th?.palette.ink??(scope?'#d3ffe0':'#d5eaff'),true);label('SENSOR',x,scope?y+22:y+28,ink,'center');
+    drawCoverage(0,'FRONT');
+    if(dualEnabled)drawCoverage(Math.PI,'REAR');
+    // Decorative sweep only; the stationary wedges still show sensor coverage.
+    if((instrument||scope)&&!reduced.matches&&sourceLive.front&&(!dualEnabled||sourceLive.rear)){
+      const period=instrument?4000:3200, a=-Math.PI/2+2*Math.PI*(now%period)/period;
+      const steps=instrument?12:22;
+      for(let i=0;i<steps;i++){
+        const lo=a-(steps-i)*.02,hi=a-(steps-i-1)*.02;
+        const alpha=instrument ? .01+i*.008 : .025+i*.005;
+        const color=instrument?'rgba(100,233,247,'+alpha+')':th?th.palette.accent+Math.round(alpha*255).toString(16).padStart(2,'0'):'rgba(115,255,151,'+alpha+')';
+        sector(x,y,r,lo,hi,color);
+      }
+      line(x,y,x+r*Math.cos(a),y+r*Math.sin(a),instrument?'#64e9f7':th?.palette.accent??'#a4ffc0');
+    }
+    if(round&&view!=='meridian-scope')for(let k=tick;k<=6;k+=tick)label(Math.round(k*(unit==='ft'?3.28084:1))+unit,x+7,y-k*s+13,ink);
+    circle(x,y,4,instrument?'#64e9f7':th?.palette.ink??(scope?'#d3ffe0':'#d5eaff'),true);if(view!=='meridian-scope')label('SENSOR',x,scope?y+22:y+28,ink,'center');
     const px=v=>x+v.x_mm*s/1000,py=v=>y-v.y_mm*s/1000;
     for(const t of targets){
-      const color=targetColor(t.slot),a=trails.get(t.slot)||[];
+      const color=pointColor(t),a=trails.get(t.key)||[];
       if(trailOn)for(let i=1;i<a.length;i++){
         ctx.globalAlpha=Math.max(0,1-(now-a[i].t)/3000)*.65;
         ctx.lineWidth=2;line(px(a[i-1]),py(a[i-1]),px(a[i]),py(a[i]),color);
       }
-      ctx.globalAlpha=.18;circle(px(t),py(t),12,color,true);ctx.globalAlpha=1;circle(px(t),py(t),5,color,true);ctx.lineWidth=1;
-      label('T'+String(t.slot).padStart(2,'0'),Math.min(W-32,Math.max(4,px(t)+9)),Math.max(12,py(t)-9),color);
+      ctx.globalAlpha=.18;circle(px(t),py(t),12,color,true);ctx.globalAlpha=1;
+      circle(px(t),py(t),5,color,true);ctx.lineWidth=1;
+      if(instrument){circle(px(t),py(t),8,color);circle(px(t),py(t),2,'#e5f6ff',true);}
+      label(pointLabel(t),Math.min(W-32,Math.max(4,px(t)+9)),Math.max(12,py(t)-9),color);
     }
     ctx.globalAlpha=1;
   }
   requestAnimationFrame(draw);
 }
-function updateViewText(){const scope=view==='scope',t=currentTheme();text('heading',scope?'Classic Scope':t?.name??'Tracking Desk');text('eyebrow',scope?'02 / Live scope':t?'Appearance / Local theme':'01 / Room tracking');text('subtitle',scope?'A classic scope display for the same live data.':t?.description??'A live view of moving targets, from your Pi.');text('mode',scope?'Back to Desk':'Fullscreen Scope');text('plot-label',scope||t?.plot==='scope'?'Field view':'Room plot');text('plot-note',scope||t?.plot==='scope'?'The sweep is decorative. The shaded sector shows nominal detection coverage.':'Shaded area is nominal detection coverage. Walls and placement affect range.');}
-function setView(v){view=v;document.body.classList.toggle('scope',v==='scope');displayTheme();}
-async function goDesk(){modeVersion++;nativeScope=false;setView('desk');if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});}
+function updateViewText(){const full=view==='meridian-scope',scope=full||view==='scope',t=currentTheme();text('heading',full?'Meridian':scope?'Classic Scope':t?.name??'Meridian');text('eyebrow',scope?'02 / Live scope':t?'Appearance / Local theme':'01 / Room tracking');text('subtitle',full?'One circular scope with live sensor readouts.':scope?'A classic scope display for the same live data.':t?.description??'A live view of moving targets, from your Pi.');text('mode',full?'Exit Full Scope':scope?'Back to Desk':'Fullscreen Scope');text('plot-label',scope||t?.plot==='scope'?'Field view':'Room plot');text('plot-note',dualEnabled?(isInstrumentDesk()?'Shaded wedges show nominal coverage. The sweep is decorative.':'Front and rear coverage. Unshaded side sectors are outside nominal coverage.'):isInstrumentDesk()?'Shading shows the area the sensor can detect under typical conditions. The sweep is decorative.':scope||t?.plot==='scope'?'The sweep is decorative. The shaded sector shows nominal detection coverage.':'Shaded area is nominal detection coverage. Walls and placement affect range.');}
+function setView(v){view=v;document.body.classList.toggle('scope',v!=='desk');document.body.classList.toggle('meridian-full',v==='meridian-scope');displayTheme();}
+async function goDesk(){modeVersion++;nativeScope=false;setView('desk');if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});$('mode').focus();}
 $('mode').addEventListener('click',async()=>{
+  if(view==='meridian-scope'){await goDesk();return;}
   if(view==='scope'){if(previewTheme!==null||savedTheme==='scope')saveAppearance('desk');await goDesk();return;}
-  const v=++modeVersion;setView('scope');
+  const v=++modeVersion;selectDataView('dashboard');setView('meridian-scope');window.scrollTo(0,0);
   try{if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();if(v===modeVersion)nativeScope=true;else if(document.fullscreenElement)await document.exitFullscreen();}}catch{/* scope still works without native fullscreen */}
 });
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&nativeScope){nativeScope=false;setView('desk');}});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$('appearance-dialog').open||document.fullscreenElement)return;if(previewTheme!==null){e.preventDefault?.();cancelAppearance();}else if(view==='scope'&&savedTheme!=='scope')goDesk();});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&nativeScope){nativeScope=false;setView('desk');$('mode').focus();}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$('appearance-dialog').open||document.fullscreenElement)return;if(previewTheme!==null){e.preventDefault?.();cancelAppearance();}else if(view==='meridian-scope'||(view==='scope'&&savedTheme!=='scope'))goDesk();});
 function choose(u){unit=u;$('meters').setAttribute('aria-pressed',String(u==='m'));$('feet').setAttribute('aria-pressed',String(u==='ft'));render();}
 $('meters').addEventListener('click',()=>choose('m'));$('feet').addEventListener('click',()=>choose('ft'));
 function trailButton(){$('trails').setAttribute('aria-pressed',String(trailOn));text('trails',trailOn?'Trails on':'Trails off');}
 $('trails').addEventListener('click',()=>{trailOn=!trailOn;trails.clear();trailButton();});trailButton();
 async function poll(){try{
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),1250);
-  try{const res=await fetch('/api/live',{cache:'no-store',signal:controller.signal});if(!res.ok)throw Error('HTTP error');apply(await res.json(),performance.now());}
+  try{const res=await fetch('/api/dual',{cache:'no-store',signal:controller.signal});if(!res.ok)throw Error('HTTP error');apply(await res.json(),performance.now());}
   finally{clearTimeout(timeout);}
 }catch{signalLost();}finally{setTimeout(poll,100);}}
 
 function currentTheme(){return view==='desk'?themeMap.get(previewTheme??savedTheme):undefined;}
+function isInstrumentDesk(){return view==='meridian-scope'||(view==='desk'&&!currentTheme());}
 function targetColor(slot){return currentTheme()?.palette['target'+slot]??palette[view][slot-1];}
 function displayTheme(){
   const t=currentTheme();
   document.body.classList.toggle('gallery-theme',!!t);
+  document.body.classList.toggle('instrument-desk',isInstrumentDesk());
   document.body.dataset.themeLayout=t?.layout??'wide';
   for(const k of THEME_VARS){
     const name=(k==='button'||k==='card')?'--theme-'+k:'--'+k;
@@ -354,7 +654,7 @@ function displayTheme(){
   updateViewText();
   render();
 }
-function nameOf(id){return id==='scope'?'Classic Scope':themeMap.get(id)?.name??'Tracking Desk';}
+function nameOf(id){return id==='scope'?'Classic Scope':themeMap.get(id)?.name??'Meridian';}
 function renderAppearance(){setView((previewTheme??savedTheme)==='scope'?'scope':'desk');}
 function cancelAppearance(){previewTheme=null;renderAppearance();$('appearance').focus();}
 function showGallery(){
@@ -364,7 +664,7 @@ function showGallery(){
     const button=document.createElement('button'),thumb=document.createElement('span'),copy=document.createElement('span'),name=document.createElement('strong'),desc=document.createElement('small');
     button.type='button';button.className='theme-card';button.dataset.theme=id;
     button.setAttribute('aria-pressed',String((previewTheme??savedTheme)===id));
-    name.textContent=nameOf(id);desc.textContent=t?.description??(scope?'The green radar scope with range rings and a decorative sweep.':'The original blue plot-first layout.');
+    name.textContent=nameOf(id);desc.textContent=t?.description??(scope?'The green radar scope with range rings and a decorative sweep.':'Navy and cyan radar with live corner readouts.');
     thumb.className='theme-thumb';thumb.setAttribute('aria-hidden','true');thumb.dataset.plot=t?.plot??(scope?'scope':'grid');thumb.dataset.layout=t?.layout??(scope?'scope':'desk');
     for(const [key,val] of Object.entries({'bg':t?.palette.bg??(scope?'#07120c':'#091322'),'plot':t?.palette.plot??(scope?'#081911':'#142945'),'line':t?.palette.line??(scope?'#2b4c37':'#375471'),'point':t?.palette.target1??(scope?'#94ffb6':'#81c5ff')}))thumb.style.setProperty('--sw-'+key,val);
     copy.append(name,desc);button.append(thumb,copy);
@@ -391,5 +691,32 @@ function initAppearance(){
   renderAppearance();
 }
 
+const modeSwitch=$('dual-switch');
+let configLoad=0, configSaving=false;
+async function loadConfig(){
+ const token=++configLoad;
+ if(configSaving)return;
+ modeSwitch.disabled=true;text('config-feedback','Loading setting...');
+ try{
+  const r=await fetch('/api/config',{cache:'no-store'});if(!r.ok)throw Error();
+  const c=await r.json();if(token!==configLoad)return;
+  modeSwitch.checked=c.dual_enabled===true;modeSwitch.disabled=false;text('config-feedback','');
+ }catch{if(token===configLoad)text('config-feedback','Could not load the setting. Try opening Config again.');}
+}
+modeSwitch.addEventListener('change',async()=>{
+  const next=modeSwitch.checked;configSaving=true;modeSwitch.disabled=true;text('config-feedback','Saving...');
+  try{
+    const r=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dual_enabled:next})});
+    if(!r.ok||(await r.json()).dual_enabled!==next)throw Error();
+    if(location.hash==='#config')history.replaceState(null,'',location.pathname+location.search);
+    selectDataView('dashboard');$('dashboard-tab').focus();
+  }catch{modeSwitch.checked=!next;text('config-feedback','Could not save. Try again.');}
+  finally{configSaving=false;modeSwitch.disabled=false;}
+});
+if(location.hash==='#config')selectDataView('config');
+
 initAppearance();requestAnimationFrame(draw);poll();
+</script><script>
+if(location.hash==='#appearance'){document.getElementById('appearance').click();history.replaceState(null,'',location.pathname+location.search);}
+addEventListener('hashchange',()=>{if(location.hash==='#appearance')document.getElementById('appearance').click();});
 </script></body></html>

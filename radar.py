@@ -53,14 +53,14 @@ class State:
         with self.lock:
             age=None if self.last is None else round(time.monotonic()-self.last,2)
             live=self.port_open and age is not None and age<2
-            return dict(live=live,age_s=age,frames=self.count,targets=self.targets if live else [])
+            return dict(status=("disconnected" if not self.port_open else "waiting" if age is None else "stale" if not live else "motion" if self.targets else "quiet"),live=live,age_s=age,frames=self.count,targets=self.targets if live else [])
 
 def acquire(args,state):
     while True:
         fd=None
         try:
             fd=uart(args.device,args.baud)
-            with state.lock: state.port_open=True
+            with state.lock: state.port_open=True; state.last=None; state.targets=[]
             buffer=bytearray()
             while True:
                 if not select.select([fd],[],[],1)[0]: continue
@@ -84,16 +84,51 @@ def main():
     parser.add_argument('--port',type=int,default=8080)
     parser.add_argument('--device',default='/dev/serial0')
     parser.add_argument('--baud',type=int,default=256000)
+    parser.add_argument('--rear-device',default='/dev/ttyAMA3')
+    parser.add_argument('--settings',type=pathlib.Path,default=pathlib.Path.home()/'.config/pi-radar/dual.json')
+    parser.add_argument('--origin',help='Optional exact HTTP origin for Config writes via hostname')
     args=parser.parse_args()
+    from dual import Rear
+    rear=Rear(args.rear_device,args.baud,args.settings,front_device=args.device)
+
     state=State()
     page=pathlib.Path(__file__).with_name('index.html').read_bytes()
     class Handler(BaseHTTPRequestHandler):
+        def reply(self,status,body):
+            body=json.dumps(body).encode()
+            self.send_response(status)
+            self.send_header('Content-Type','application/json')
+            self.send_header('Content-Length',str(len(body)))
+            self.send_header('Cache-Control','no-store')
+            self.end_headers()
+            self.wfile.write(body)
+        def do_POST(self):
+            if self.path!='/api/config': return self.reply(404,{})
+            host,port=self.connection.getsockname()[:2]
+            origin=args.origin or f'http://{host}:{port}'
+            if self.headers.get('Origin')!=origin or self.headers.get('Host')!=urlsplit(origin).netloc: return self.reply(403,{})
+            if self.headers.get_content_type()!='application/json':return self.reply(415,{})
+            self.connection.settimeout(2)
+            try:
+                size=int(self.headers.get('Content-Length',''))
+                if not 1<=size<=128:raise ValueError()
+                val=json.loads(self.rfile.read(size))
+                if type(val)!=dict or set(val)!={'dual_enabled'} or type(val['dual_enabled'])!=bool:raise ValueError()
+            except (ValueError,OSError):return self.reply(400,{})
+            try: rear.set_enabled(val['dual_enabled'])
+            except ValueError:return self.reply(409,{'error':'Choose separate front and rear UARTs'})
+            except OSError:return self.reply(500,{})
+            return self.reply(200,{'dual_enabled':rear.enabled()})
         def do_GET(self):
             path=urlsplit(self.path).path
             if path=='/':
                 body,kind=page,'text/html; charset=utf-8'
-            elif path=='/api/live':
-                body,kind=json.dumps(state.snapshot()).encode(),'application/json'
+            elif path=='/api/config':return self.reply(200,{'dual_enabled':rear.enabled()})
+            elif path in ('/api/live','/api/dual'):
+                front=state.snapshot()
+                if path=='/api/live':return self.reply(200,front)
+                enabled,back=rear.report()
+                return self.reply(200,dict(front=front,rear=back,dual_enabled=enabled))
             else:
                 self.send_error(404); return
             self.send_response(200)
