@@ -10,5 +10,5 @@ assert.deepEqual(available,themes(live));
 assert.equal(new Set(available.map(t=>t.id)).size,available.length);
 assert.match(demo,/connect-src 'none'/);
 assert.match(demo,/simulated targets/);
-assert.doesNotMatch(demo,/\/api\/live|\bfetch\s*\(|XMLHttpRequest|WebSocket|localStorage|sessionStorage|<(script|img)\b[^>]*\bsrc\s*=/i);
+assert.doesNotMatch(demo,/\/api\/|\bfetch\s*\(|XMLHttpRequest|WebSocket|localStorage|sessionStorage|<(script|img)\b[^>]*\bsrc\s*=/i);
 console.log('Gallery verified: two original views and '+available.length+' bundled themes; no live data connection.');

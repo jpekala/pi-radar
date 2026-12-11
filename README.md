@@ -8,7 +8,7 @@
 
 **Featured in RTL-SDR Blog:** [pi-radar: A Live Browser Dashboard for the HLK-LD2450](<https://www.rtl-sdr.com/pi-radar-a-live-browser-dashboard-for-the-hlk-ld2450-24-ghz-mmwave-radar-on-a-raspberry-pi-4/>).
 
-![Two simulated targets moving as the dashboard switches between Tracking Desk, Amber Console, and Split Station](docs/images/pi-radar-demo.gif)
+[View the 0.1.0 simulated dashboard animation](docs/images/pi-radar-demo.gif).
 
 **A local dashboard for the HLK-LD2450 motion radar.** A Raspberry Pi 4 reads the sensor over GPIO serial and plots its targets in your browser. No cloud account, database, or Python packages required.
 
@@ -16,27 +16,21 @@
 
 ## Dashboard
 
-### Tracking Desk
+### Meridian and Full Scope
 
-The default view shows a top-down plot, current target count, distance and signed speed, measured frame rate, and time since the last frame. Switch between meters and feet or turn the short-lived trails off.
+Meridian starts with **one front sensor**. It shows motion, distance, signed speed, and the age of the latest decoded frame. **Quiet** means frames are arriving without moving targets. Waiting for the first frame, stale data, and disconnection are separate states. A still person can go undetected.
 
-![Tracking Desk with a blue room plot and two simulated targets](docs/images/tracking-desk.png)
+![Meridian with simulated Front and Rear targets, coverage wedges and blind areas](docs/images/meridian-dual.png)
 
-### Classic Scope
-
-Choose **Fullscreen Scope** for the green instrument view, then **Back to Desk** to return. If the browser does not support fullscreen, the Scope view still works in the tab. The sweep is decorative; the shaded sector shows nominal coverage.
-
-![Classic Scope with green range rings, a decorative sweep and two simulated targets](docs/images/classic-scope.png)
-
-*Both screenshots were rendered from the application with synthetic targets. They do not contain household measurements or network details.*
+Choose **Fullscreen Scope** for a centered instrument and **Exit Full Scope** to return. Shaded wedges show nominal sensor coverage. The grid, rings, and sweep can complete a full circle even where neither module can detect motion. Front and rear tracks are independent observations and cannot establish identity or headcount.
 
 ### Appearance gallery
 
-Open **Appearance** to preview all six looks: Tracking Desk, Classic Scope, Amber Console, Paper Grid, Split Station, and Wall Display. **Apply theme** saves the look on this browser only; **Cancel** keeps the previous selection. **Reset to Tracking Desk** restores the original. The **Fullscreen Scope** shortcut still opens Classic Scope in native fullscreen when the browser allows it. Selecting Classic Scope in Appearance makes it your saved look without automatically entering native fullscreen.
+**Appearance** offers Meridian, Classic Scope, Amber Console, Paper Grid, Split Station, and Wall Display. Preview a theme, then apply it to this browser or cancel. Classic Scope remains selectable independently of the Full Scope shortcut.
 
 The four additional layouts are distinct dashboards: **Amber Console** uses distance gauges, **Paper Grid** puts the X/Y table first, **Split Station** puts telemetry in a left rail, and **Wall Display** makes the live count and status readable at a distance.
 
-![UI Gallery with Tracking Desk, Classic Scope, and four additional themes](docs/images/ui-gallery.png)
+[Explore the layouts with simulated targets](https://jpekala.github.io/pi-radar/). Open **Config** in the demo to simulate a second module. The demo never connects to a Pi.
 
 Themes are bundled with the application and work offline. To submit a theme for review, see [Contribute a UI theme](CONTRIBUTING.md).
 
@@ -47,7 +41,7 @@ In **Appearance**, choose **Rotate view 90°** to turn the plot clockwise. The c
 
 ### Raw Data
 
-Select **Raw Data** next to **Dashboard** to see the latest decoded radar response as read-only JSON. It keeps the original field names and units and does not store or export readings. This is the response the app already receives, not a serial-byte capture.
+Select **Raw Data** next to **Dashboard** to see the latest decoded radar response as read-only JSON. In dual mode the Front and Rear reports have separate labels. It keeps the original field names and units and does not store or export readings. This is the response the app already receives, not a serial-byte capture.
 
 ## Amazon bill of materials
 
@@ -117,7 +111,17 @@ python3 -B radar.py
 
 From a phone or computer on the same home network, open `http://PI_ADDRESS:8080/`. Run `hostname -I` on the Pi to find its LAN address. The app listens on `0.0.0.0:8080` by default; use the Pi’s actual address in your browser.
 
-The sensor should show **Receiving** even when nobody is moving. Walk across its view to check that the dot follows you. Press **Ctrl+C** before starting the service below.
+A connected, reporting sensor should show **Quiet** when there are no motion targets. Walk across its view to check that the dot follows you. Press **Ctrl+C** before starting the service below.
+
+## Optional rear radar
+
+For dual mode, add a second matching HLK-LD2450 and a second four-pin harness. Mount it facing the opposite direction. Each module needs its own configured, available hardware UART. Use the documented single-module setup unchanged if you only have one sensor.
+
+With power disconnected, verify the second UART's pin assignment, voltage compatibility, supply capacity and common ground for your particular board and overlay. See the [Raspberry Pi UART documentation](https://www.raspberrypi.com/documentation/computers/configuration.html#configure-uarts). Do not connect two sensor TX outputs to the same Pi RX. The application does not configure boot overlays.
+
+The default rear device is `/dev/ttyAMA3`. For another configured UART, start the app with `python3 -B radar.py --rear-device /dev/YOUR_REAR_UART`, or set `RADAR_REAR_DEVICE` in the service environment file described below. Stop any other reader of that UART first. If both paths resolve to the same device, the app stays in single mode and refuses to enable rear acquisition.
+
+Open the dashboard at its numeric LAN address and select **Config → Dual Radar**. The app saves the setting under `~/.config/pi-radar/dual.json`. Turning it off removes rear data and releases the rear reader. The front keeps reporting when the rear feed stops. **Raw Data** shows each sensor's decoded coordinates before plot rotation. If you use a hostname, start the app with `--origin http://YOUR_HOSTNAME:8080` matching the browser exactly. Use only on a trusted local network.
 
 ## Run at boot
 
@@ -138,6 +142,8 @@ If you want to override the address or port, create `~/.config/pi-radar/local.en
 ```ini
 RADAR_BIND=0.0.0.0
 RADAR_PORT=8080
+# Optional, for an already configured second UART
+RADAR_REAR_DEVICE=/dev/ttyAMA3
 ```
 
 Apply changes with `systemctl --user restart pi-radar.service`. View diagnostics with `journalctl --user -u pi-radar.service -n 30 --no-pager`.
@@ -149,7 +155,7 @@ Apply changes with `systemctl --user restart pi-radar.service`. View diagnostics
 | No `/dev/serial0` | Confirm the boot files you edited are on the active boot partition. Check `enable_uart`, the overlay, and that the Pi was rebooted. |
 | Permission denied opening the UART | Check the device owner and your session's groups. A new login is required after adding `dialout`. |
 | **Connecting** or **Signal lost** | Check 5 V, common ground, crossed TX/RX, hardware UART selection, and baud. Stop other readers of the UART, including a serial login console. The app will not display stale dots. |
-| **Receiving**, but zero targets | Walk across the front of the sensor. Check orientation, obstructions, and mounting. A still person can go undetected; this is not an occupancy or security alarm. |
+| **Quiet**, but no motion targets | Walk across the front of the sensor. Check orientation, obstructions, and mounting. A still person can go undetected; this is not an occupancy or security alarm. |
 | Page does not open from another device | Check the Pi’s LAN address, port 8080, and that both devices are on the same home network. |
 | Service exits after logout | Check `loginctl show-user "$USER" -p Linger` and the service journal. |
 
@@ -164,7 +170,7 @@ The app version is in the dashboard footer and available with `python3 radar.py 
 ## Development
 
 ```bash
-python3 -B -m unittest -v  # frame parser and manufacturer example
+python3 -B -m unittest -v  # parser and synthetic serial tests on Linux
 node ui-smoke.cjs         # optional UI tests with synthetic targets
 ```
 
