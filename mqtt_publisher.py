@@ -2,7 +2,6 @@
 import ipaddress
 import json
 import os
-from pathlib import Path
 import re
 import secrets
 import tempfile
@@ -17,6 +16,7 @@ from http.client import HTTPException
 from urllib.request import HTTPRedirectHandler, ProxyHandler, build_opener
 
 from mqtt_state import DirectionalMotion
+from mqtt_login import LoginStore, StoreError, state_dir, supported
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -60,7 +60,7 @@ def endpoint(url):
 
 def installation_id():
     """Keep one non-secret identifier across release folders and worker restarts."""
-    directory = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "pi-radar"
+    directory = state_dir()
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     path = directory / "mqtt-id"
     if not path.exists():
@@ -132,13 +132,67 @@ def worker(source):
 
 
 class Client:
-    def __init__(self, source):
+    def __init__(self, source, *, store=None):
+        self.store = store or LoginStore()
+        self.available = supported()
+        self.retry_after = 0
         self.source = source
         self.lock = threading.RLock()
         self.child = None
         self.status = "disconnected"
 
-    def disconnect(self):
+    def describe(self, admin):
+        with self.lock:
+            result = dict(status=self.status, admin=admin)
+            if admin:
+                try:
+                    mode, _ = self.store.read()
+                except (OSError, StoreError):
+                    mode = "damaged"
+                result.update(storage=self.available, saved=mode)
+            return result
+
+    def restore(self):
+        with self.lock:
+            try:
+                mode, _ = self.store.read()
+                if self.child is not None:
+                    return
+                if mode == "active":
+                    self._start(self.store.unseal(installation_id()), None)
+                elif mode == "rejected":
+                    self.status = "login_rejected"
+            except (StoreError, ValueError, OSError, RecursionError):
+                self.status = "store_error"
+
+    def resume(self):
+        with self.lock:
+            if time.monotonic() < self.retry_after:
+                raise ValueError()
+            self.disconnect()
+            profile = self.store.unseal(installation_id())
+            _, blob = self.store.read()
+            self._start(profile, blob)
+
+    def disconnect(self, forget=False):
+        with self.lock:
+            # Commit the restart decision before a slow or interrupted shutdown.
+            # Hold the lock so a late worker event cannot re-enable the login.
+            completed = False
+            try:
+                if forget:
+                    self.store.forget()
+                else:
+                    self.store.pause()
+                completed = True
+            except (StoreError, OSError):
+                raise StoreError from None
+            finally:
+                self.stop()
+                if not completed:
+                    self.status = "store_error"
+
+    def stop(self):
         with self.lock:
             old, self.child = self.child, None
             if old and old.poll() is None:
@@ -150,9 +204,20 @@ class Client:
                     old.wait()
             self.status = "disconnected"
 
-    def connect(self, profile):
+    def connect(self, profile, remember=False):
         with self.lock:
+            if time.monotonic() < self.retry_after:
+                raise ValueError()
             self.disconnect()
+            host, port = endpoint(profile["url"])
+            # Pin the resolved local endpoint, including the port, inside the seal.
+            literal = f"[{host}]" if ":" in host else host
+            profile = dict(profile, url=f"mqtt://{literal}:{port}")
+            blob = self.store.seal(profile, installation_id()) if remember else None
+            self._start(profile, blob)
+
+    def _start(self, profile, blob):
+        with self.lock:
             p = subprocess.Popen([sys.executable, "-B", __file__, self.source],
                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
             self.child, self.status = p, "connecting"
@@ -163,9 +228,9 @@ class Client:
                 self.disconnect()
                 raise
 
-            threading.Thread(target=self.monitor, args=(p,), daemon=True).start()
+            threading.Thread(target=self.monitor, args=(p, blob), daemon=True).start()
 
-    def monitor(self, process):
+    def monitor(self, process, pending):
         errors = {"missing_dependency", "bad_address", "login_rejected"}
         valid = errors | {"connecting", "broker_unavailable", "radar_unavailable", "motion", "quiet"}
         with process.stdout:
@@ -173,6 +238,17 @@ class Client:
                 status = line.decode().strip()
                 with self.lock:
                     if self.child is process and status in valid:
+                        try:
+                            if status == "login_rejected":
+                                self.retry_after = time.monotonic() + 30
+                                self.store.pause("rejected")
+                            elif pending and status in {"motion", "quiet", "radar_unavailable"}:
+                                self.store.write("active", pending)
+                                pending = None
+                        except (OSError, StoreError):
+                            self.stop()
+                            self.status = "store_error"
+                            return
                         self.status = status
         process.wait()
         with self.lock:
@@ -194,11 +270,17 @@ def handle_login(handler, client):
         if handler.headers.get("Transfer-Encoding") or not 1 <= size <= 8192:
             raise ValueError()
         data = json.loads(handler.rfile.read(size))
-        if handler.path == "/api/mqtt-disconnect":
+        if handler.path in ("/api/mqtt-disconnect", "/api/mqtt-forget", "/api/mqtt-resume"):
             if data != {}:
                 raise ValueError()
-            client.disconnect()
+            if handler.path == "/api/mqtt-resume":
+                client.resume()
+            else:
+                client.disconnect(forget=handler.path == "/api/mqtt-forget")
         else:
+            remember = data.pop("remember", False) if isinstance(data, dict) else False
+            if type(remember) is not bool:
+                raise ValueError()
             keys = {"url", "username", "password"}
             if not isinstance(data, dict) or set(data) != keys | {"history"}:
                 raise ValueError()
@@ -208,9 +290,10 @@ def handle_login(handler, client):
                 if (not isinstance(data[key], str) or not 1 <= len(data[key].encode()) <= 1024
                         or "\x00" in data[key]):
                     raise ValueError()
-            endpoint(data["url"])
-            client.connect({key: data[key] for key in keys})
+            client.connect({key: data[key] for key in keys}, remember)
         handler.reply(200, {"status": client.status})
+    except StoreError:
+        handler.reply(409, {"error": "storage"})
     except (ValueError, OSError, RecursionError):
         handler.reply(400, {"error": "Check the local broker URL and login fields."})
 

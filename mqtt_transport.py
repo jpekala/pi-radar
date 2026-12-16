@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 import socket
 import ssl
 import threading
@@ -131,7 +132,7 @@ class MqttTransport:
             context = ssl.create_default_context(cafile=ca_file)
             context.minimum_version = ssl.TLSVersion.TLSv1_2
             self._client.tls_set_context(context)
-        self._client.reconnect_delay_set(min_delay=1, max_delay=30)
+        self._client.reconnect_delay_set(min_delay=2 + secrets.randbelow(3), max_delay=60)
         # Only retained discovery and shutdown use QoS 1; neither contains
         # motion information. No live message is buffered by this transport.
         self._client.max_queued_messages_set(8)
@@ -184,7 +185,7 @@ class MqttTransport:
             if self._closed:
                 return
             self._connected = reason_code == 0
-            self.login_rejected = not self._connected
+            self.login_rejected = getattr(reason_code, "value", reason_code) in (4, 5, 134, 135)
             if not self._connected:
                 return
             self._generation += 1

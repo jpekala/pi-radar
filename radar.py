@@ -115,7 +115,7 @@ def main():
             self.end_headers()
             self.wfile.write(body)
         def do_POST(self):
-            if client and self.path in ('/api/mqtt-connect', '/api/mqtt-disconnect'):
+            if client and self.path in ('/api/mqtt-connect', '/api/mqtt-disconnect', '/api/mqtt-forget', '/api/mqtt-resume'):
                 return handle_login(self, client)
             if self.path!='/api/config': return self.reply(404,{})
             host,port=self.connection.getsockname()[:2]
@@ -138,7 +138,7 @@ def main():
             if path=='/':
                 body,kind=page,'text/html; charset=utf-8'
             elif client and path == '/api/mqtt-config':
-                return self.reply(200, dict(status=client.status, admin=self.server.admin))
+                return self.reply(200, client.describe(self.server.admin))
             elif path=='/api/config':return self.reply(200,{'dual_enabled':rear.enabled()})
             elif path in ('/api/live','/api/dual'):
                 front=state.snapshot()
@@ -162,6 +162,7 @@ def main():
         if client:
             admin = ThreadingHTTPServer(('127.0.0.1', args.mqtt_admin_port), Handler)
             admin.admin = True
+            client.restore()
             threading.Thread(target=admin.serve_forever, daemon=True).start()
         try:
             threading.Thread(target=acquire, args=(args, state), daemon=True).start()
@@ -170,6 +171,6 @@ def main():
             if admin:
                 admin.shutdown()
                 admin.server_close()
-                client.disconnect()
+                client.stop()
 if __name__=='__main__':
     main()

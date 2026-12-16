@@ -15,39 +15,66 @@
 <label class="mqtt-field">Home Assistant history <select id="mqtt-history" required>
 <option value="">Choose a history setting</option><option value="excluded">I excluded Pi Radar motion entities from Recorder</option><option value="allow">Allow Home Assistant to record motion under its current settings</option></select></label>
 <p>Connect publishes live motion and availability. Plain MQTT sends your login over the local network.</p>
+<label class="mqtt-field"><input type="checkbox" id="mqtt-remember" disabled autocomplete="off"> Remember login on this Pi</label>
+<p id="mqtt-save-info"></p>
+<p>Remember saves an encrypted login for automatic reconnect to this broker address. The service account and administrator can access it. Disconnect pauses saved login across restarts. Forget removes the local copy.</p>
 <button type="submit" id="mqtt-connect">Connect</button>
 <button type="button" id="mqtt-disconnect">Disconnect</button>
+<button type="button" id="mqtt-resume" hidden>Resume saved login</button>
+<button type="button" id="mqtt-forget" hidden>Forget login</button>
 </form></section>
 <script>
 (() => {
   const el=id=>document.getElementById(id);
-  const labels={missing_dependency:'Install the optional MQTT requirements and restart Pi Radar.',disconnected:'Disconnected',connecting:'Connecting to broker…',bad_address:'Check the local broker URL',
-    login_rejected:'Broker rejected the username or password',broker_unavailable:'Broker unavailable · retrying',
+  const labels={store_error:'Saved login unavailable. Check systemd credentials or forget this login.',missing_dependency:'Install the optional MQTT requirements and restart Pi Radar.',disconnected:'Disconnected',connecting:'Connecting to broker…',bad_address:'Check the local broker URL',
+    login_rejected:'Login rejected. Wait 30 seconds before retrying.',broker_unavailable:'Broker unavailable · retrying',
     stopped:'Publisher stopped',radar_unavailable:'Broker connected · waiting for fresh radar frames',
     quiet:'Broker connected · radar quiet',motion:'Broker connected · motion detected'};
   let busy=false;
+  let message='';
+  function storage(d){
+    if(!d.admin)return;
+    const saved=d.saved!=='empty',remember=el('mqtt-remember');
+    remember.disabled=!d.storage;
+    if(!d.storage)remember.checked=false;
+    el('mqtt-connect').textContent=saved&&remember.checked?'Replace and connect':'Connect';
+    el('mqtt-resume').hidden=!d.storage||!['paused','rejected'].includes(d.saved);
+    el('mqtt-forget').hidden=!saved;
+    const detail={active:'Saved login enabled.',paused:'Saved login paused.',rejected:'Saved login rejected and paused.',damaged:'Unreadable saved login. Forget it first.',empty:'No saved login.'};
+    if(!d.storage||d.status==='store_error')detail.active='Saved login state uncertain. Check storage before restarting.';
+    el('mqtt-save-info').textContent=(detail[d.saved]||'')+' '+(d.storage?'Leave unchecked for this session only.':'Encrypted storage unavailable. Login is memory-only.');
+  }
+  el('mqtt-remember').addEventListener('change',refresh);
   async function refresh(){
     if(busy||el('config-panel').hidden)return;
     try {
       const r=await fetch('/api/mqtt-config',{cache:'no-store'});
       if(!r.ok)throw Error();
       const d=await r.json();
+      if(busy)return;
+      storage(d);
       el('mqtt-login').hidden=!d.admin;el('mqtt-access').hidden=d.admin;
-      if(!busy)el('mqtt-status').textContent=labels[d.status]||'Status unavailable';
+      if(!busy)el('mqtt-status').textContent=message||labels[d.status]||'Status unavailable';
     }catch{el('mqtt-status').textContent='Dashboard unavailable';}
   }
   async function submit(path,data){
-    busy=true;el('mqtt-connect').disabled=el('mqtt-disconnect').disabled=true;
+    if(busy)return;
+    busy=true;message='';
+    const controls=el('mqtt-login').querySelectorAll('button');
+    controls.forEach(b=>b.disabled=true);
+    el('mqtt-password').value='';
     try{
       const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-      if(!r.ok){el('mqtt-status').textContent='Could not apply settings. Check the broker URL and login.';return;}
-      el('mqtt-password').value='';
-      el('mqtt-status').textContent=labels[(await r.json()).status];
-    }finally{busy=false;el('mqtt-connect').disabled=el('mqtt-disconnect').disabled=false;}
+      if(!r.ok)message=r.status===409?'Change incomplete. Check storage. A previous login may reconnect on restart. Verify before leaving.':'Action failed. Check the address, storage and login or wait 30 seconds after rejection.';
+      else if(path.endsWith('forget'))el('mqtt-login').reset();
+    }catch{message='Could not confirm the change. Check connection status.';}
+    finally{busy=false;controls.forEach(b=>b.disabled=false);refresh();}
   }
+  el('mqtt-forget').addEventListener('click',()=>submit('/api/mqtt-forget',{}));
+  el('mqtt-resume').addEventListener('click',()=>submit('/api/mqtt-resume',{}));
   el('mqtt-login').addEventListener('submit',e=>{
     e.preventDefault();
-    submit('/api/mqtt-connect',{url:el('mqtt-url').value.trim(),username:el('mqtt-user').value,password:el('mqtt-password').value,history:el('mqtt-history').value});
+    submit('/api/mqtt-connect',{remember:el('mqtt-remember').checked,url:el('mqtt-url').value.trim(),username:el('mqtt-user').value,password:el('mqtt-password').value,history:el('mqtt-history').value});
   });
   el('mqtt-disconnect').addEventListener('click',()=>submit('/api/mqtt-disconnect',{}));
   el('config-tab').addEventListener('click', () => setTimeout(refresh, 0));
