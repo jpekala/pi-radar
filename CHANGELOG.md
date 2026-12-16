@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1
+
+- **Trusted LAN only.** MQTT sends credentials in plaintext and cannot verify the broker. Automatic reconnect sends them again without prompting. Reserve the broker address and use a dedicated account with limited permissions.
+- Choose **Remember login on this Pi** in local Config to reconnect MQTT automatically after a service restart or reboot. By default, the login stays in memory and expires when Pi Radar stops.
+- Saved logins require systemd 256 or newer, a provisioned host key and permission to decrypt without a prompt. Pi Radar never falls back to saving plaintext. Anyone with control of the service account, root access or a full disk copy may recover the login.
+- **Disconnect** pauses automatic reconnect across restarts. **Resume saved login** reconnects to the saved address. To change credentials or the broker address, choose **Replace and connect**. After **Forget login**, verify **No saved login**. If removal fails, the old login may reconnect after restart. Revoke it at the broker before restarting. Deleting the local copy does not erase backups.
+- Network outages trigger automatic retries. If the broker rejects the login, retries stop until you explicitly retry or replace it.
+- Before downgrading, choose **Forget login** and verify **No saved login**. Earlier versions require a manual login.
+
 ## 0.3.0
 
 - Add optional Home Assistant MQTT discovery for combined, front and rear motion. The publisher reads the dashboard snapshot feed and requires a local broker login per session.
