@@ -1,0 +1,57 @@
+<style>
+.mqtt-card{border-top:1px solid var(--line);margin-top:18px;padding-top:13px}
+.mqtt-card h3{margin:0 0 6px}.mqtt-card p{margin:6px 0}.mqtt-field{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.mqtt-field input{color:var(--text);background:var(--plot);border:1px solid var(--line);padding:7px;border-radius:6px;max-width:100%}
+.mqtt-field select{max-width:100%}
+</style>
+<section class="mqtt-card" aria-labelledby="mqtt-heading">
+<h3 id="mqtt-heading">Home Assistant</h3>
+<p id="mqtt-status" role="status" aria-live="polite">Reading connection status…</p>
+<p id="mqtt-access" hidden>Open <a href="http://127.0.0.1:{{ADMIN_PORT}}/#config">Config through your local SSH tunnel</a> to enter the broker login.</p>
+<form id="mqtt-login" hidden method="post" action="/api/mqtt-connect" autocomplete="off">
+<label class="mqtt-field">Broker URL <input id="mqtt-url" name="url" type="url" placeholder="mqtt://broker.local:1883" required></label>
+<label class="mqtt-field">Username <input id="mqtt-user" name="username" autocomplete="off" required></label>
+<label class="mqtt-field">Password <input id="mqtt-password" name="password" type="password" autocomplete="off" required></label>
+<label class="mqtt-field">Home Assistant history <select id="mqtt-history" required>
+<option value="">Choose a history setting</option><option value="excluded">I excluded Pi Radar motion entities from Recorder</option><option value="allow">Allow Home Assistant to record motion under its current settings</option></select></label>
+<p>Connect publishes live motion and availability. Plain MQTT sends your login over the local network.</p>
+<button type="submit" id="mqtt-connect">Connect</button>
+<button type="button" id="mqtt-disconnect">Disconnect</button>
+</form></section>
+<script>
+(() => {
+  const el=id=>document.getElementById(id);
+  const labels={missing_dependency:'Install the optional MQTT requirements and restart Pi Radar.',disconnected:'Disconnected',connecting:'Connecting to broker…',bad_address:'Check the local broker URL',
+    login_rejected:'Broker rejected the username or password',broker_unavailable:'Broker unavailable · retrying',
+    stopped:'Publisher stopped',radar_unavailable:'Broker connected · waiting for fresh radar frames',
+    quiet:'Broker connected · radar quiet',motion:'Broker connected · motion detected'};
+  let busy=false;
+  async function refresh(){
+    if(busy||el('config-panel').hidden)return;
+    try {
+      const r=await fetch('/api/mqtt-config',{cache:'no-store'});
+      if(!r.ok)throw Error();
+      const d=await r.json();
+      el('mqtt-login').hidden=!d.admin;el('mqtt-access').hidden=d.admin;
+      if(!busy)el('mqtt-status').textContent=labels[d.status]||'Status unavailable';
+    }catch{el('mqtt-status').textContent='Dashboard unavailable';}
+  }
+  async function submit(path,data){
+    busy=true;el('mqtt-connect').disabled=el('mqtt-disconnect').disabled=true;
+    try{
+      const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+      if(!r.ok){el('mqtt-status').textContent='Could not apply settings. Check the broker URL and login.';return;}
+      el('mqtt-password').value='';
+      el('mqtt-status').textContent=labels[(await r.json()).status];
+    }finally{busy=false;el('mqtt-connect').disabled=el('mqtt-disconnect').disabled=false;}
+  }
+  el('mqtt-login').addEventListener('submit',e=>{
+    e.preventDefault();
+    submit('/api/mqtt-connect',{url:el('mqtt-url').value.trim(),username:el('mqtt-user').value,password:el('mqtt-password').value,history:el('mqtt-history').value});
+  });
+  el('mqtt-disconnect').addEventListener('click',()=>submit('/api/mqtt-disconnect',{}));
+  el('config-tab').addEventListener('click', () => setTimeout(refresh, 0));
+  setInterval(refresh, 2000);
+  refresh();
+})();
+</script>
