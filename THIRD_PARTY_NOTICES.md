@@ -23,3 +23,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Optional MQTT client
+
+The optional publisher uses [Eclipse Paho MQTT Python 2.1.0](https://github.com/eclipse-paho/paho.mqtt.python/tree/v2.1.0), installed separately under the Eclipse Public License 2.0 or Eclipse Distribution License 1.0. The dependency includes its own license notices.

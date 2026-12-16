@@ -10,9 +10,9 @@
 
 [View the 0.1.0 simulated dashboard animation](docs/images/pi-radar-demo.gif).
 
-**A local dashboard for the HLK-LD2450 motion radar.** A Raspberry Pi 4 reads the sensor over GPIO serial and plots its targets in your browser. No cloud account, database, or Python packages required.
+**A local dashboard for the HLK-LD2450 motion radar.** A Raspberry Pi 4 reads the sensor over GPIO serial and plots its targets in your browser. The dashboard runs with Python’s standard library. Optional MQTT support adds one dependency.
 
-[Parts list](#amazon-bill-of-materials) · [Quick start](#quick-start) · [Run at boot](#run-at-boot) · [Troubleshooting](#troubleshooting) · [Development](#development)
+[Parts list](#amazon-bill-of-materials) · [Quick start](#quick-start) · [Run at boot](#run-at-boot) · [Home Assistant](#home-assistant) · [Troubleshooting](#troubleshooting) · [Development](#development)
 
 ## Dashboard
 
@@ -147,6 +147,42 @@ RADAR_REAR_DEVICE=/dev/ttyAMA3
 ```
 
 Apply changes with `systemctl --user restart pi-radar.service`. View diagnostics with `journalctl --user -u pi-radar.service -n 30 --no-pager`.
+
+## Home Assistant
+
+**Available in 0.3.0.** The dashboard works on its own. For motion in Home Assistant, use an existing local MQTT broker with MQTT discovery enabled in Home Assistant. The optional publisher reads the same decoded snapshots as the dashboard. It opens no serial ports. It publishes motion and availability only. The broker receives your login in plaintext over the local network. Use this option only on a trusted network with an account restricted to the needed topics.
+
+### Enable local setup
+
+From the checkout on the Pi, install the optional dependency in a virtual environment. On Raspberry Pi OS, install `python3-venv` first if needed.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install --only-binary=:all: --require-hashes -r requirements-mqtt.txt
+```
+
+For a foreground run, stop the existing service first to free the serial ports, then run `.venv/bin/python -B radar.py --mqtt-admin-port 18087`. For the included user service instead, create a dedicated drop-in at `~/.config/systemd/user/pi-radar.service.d/30-mqtt.conf` under your own account. Preserve any existing overrides and use the location of your checkout.
+
+```ini
+[Service]
+ExecStart=
+ExecStart=%h/pi-radar/.venv/bin/python -B %h/pi-radar/radar.py --bind ${RADAR_BIND} --port ${RADAR_PORT} --rear-device ${RADAR_REAR_DEVICE} --mqtt-admin-port 18087
+```
+
+Run `systemctl --user daemon-reload` and `systemctl --user restart pi-radar.service`. The extra port listens on the Pi's loopback interface. Choose an unused port distinct from the dashboard port. Match that port at both ends of the tunnel.
+
+1. On your computer, open a terminal and run `ssh -N -L 127.0.0.1:18087:127.0.0.1:18087 USER@PI_ADDRESS` using your Pi account and verified SSH host. Keep the terminal open during setup.
+2. Open `http://127.0.0.1:18087/#config`. Enter a local broker URL such as `mqtt://broker.local:1883`, username and password. Review the Home Assistant Recorder settings for these sensors before connecting. The history choice acknowledges your settings. It cannot configure Recorder.
+3. Click **Connect**. In Home Assistant, check the MQTT device for **Motion**, **Front motion**, and **Rear motion**. Rear is unavailable when Dual Radar is off. Use **Disconnect** to stop publishing. Closing the browser leaves publishing active. Restarting Pi Radar clears the login and requires a new connection.
+4. Optionally install [Pi Radar Card](https://github.com/jpekala/pi-radar-card) through Marketplace using the link in its README. Choose **Front motion** and optionally **Rear motion** in the editor. The card uses Home Assistant entities directly.
+
+The publisher generates an installation ID in `$XDG_STATE_HOME/pi-radar/mqtt-id` (default `~/.local/state/pi-radar/mqtt-id`). Keep the ID on upgrade. Each installation needs a separate state directory. With the default discovery prefix the publisher writes retained discovery to `homeassistant/device/pi_radar_<id>/config`, subscribes to `homeassistant/status`, and publishes non-retained states under `pi-radar/v1/<id>/`. The `motion` topic carries ON or OFF. The `direction` topic reports Front and Rear separately, for example `{"front":"ON","rear":"OFF"}`. Availability is sent under `availability/`.
+
+A healthy stream clears after five seconds of quiet. A stale enabled source makes that direction and combined motion unavailable. The other direction continues reporting. An interruption can take up to the 15-second expiry window to appear. Home Assistant can record motion states under its own history policy.
+
+### Disable or roll back
+
+Disconnect first. Remove only the MQTT drop-in you added or omit the admin flag on the next foreground start. Reload the user manager and restart the service. To revert the app, restore your previous checkout and startup settings, then verify the radar feed. Removing the card is independent of the publisher. If retiring a device permanently, remove its exact retained discovery entry on the broker after disconnecting. Preserve other installations.
 
 ## Troubleshooting
 
