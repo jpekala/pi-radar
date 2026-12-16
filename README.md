@@ -150,7 +150,7 @@ Apply changes with `systemctl --user restart pi-radar.service`. View diagnostics
 
 ## Home Assistant
 
-**Unreleased 0.3.0 preview.** The dashboard works on its own. For motion in Home Assistant, use an existing local MQTT broker with MQTT discovery enabled in Home Assistant. The optional publisher reads the same decoded snapshots as the dashboard. It opens no serial ports. It publishes motion and availability only. The broker receives your login in plaintext over the local network. Use this option only on a trusted network with an account restricted to the needed topics.
+**Available in 0.3.0.** The dashboard works on its own. For motion in Home Assistant, use an existing local MQTT broker with MQTT discovery enabled in Home Assistant. The optional publisher reads the same decoded snapshots as the dashboard. It opens no serial ports. It publishes motion and availability only. The broker receives your login in plaintext over the local network. Use this option only on a trusted network with an account restricted to the needed topics.
 
 ### Enable local setup
 

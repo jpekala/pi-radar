@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.3.0
 
 - Add optional Home Assistant MQTT discovery for combined, front and rear motion. The publisher reads the dashboard snapshot feed and requires a local broker login per session.
 - Keep separate device identifiers across installations. A stale feed makes its own sensor and combined motion unavailable.
