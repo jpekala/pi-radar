@@ -87,6 +87,38 @@ class TransportTest(unittest.TestCase):
     def connect(self):
         self.client.on_connect(self.client, None, None, 0, None)
 
+    def test_worker_coalesces_and_preserves_cooldown_request(self):
+        self.connect()
+        birth = SimpleNamespace(topic="ha-dev/status", payload=b"online", retain=False)
+        with patch.object(transport.time, 'monotonic', return_value=100) as clock:
+            self.assertTrue(self.bridge.send(None, generation=self.bridge.generation))
+            count = len(self.client.published)
+            self.client.on_message(self.client, None, birth)
+            generation = self.bridge.generation
+            self.client.on_message(self.client, None, birth)
+            self.assertEqual(self.bridge.generation, generation)
+            self.assertFalse(self.bridge.send("ON", generation=generation))
+            self.assertEqual(len(self.client.published), count)
+            clock.return_value = 105
+            self.assertTrue(self.bridge.send("OFF", generation=generation))
+            self.assertEqual(sum(row[3] for row in self.client.published), 2)
+            self.assertNotIn((self.motion,"ON",0,False), self.client.published)
+
+    def test_pending_batch_expires_and_does_not_cache_motion(self):
+        self.connect()
+        with patch.object(transport.time, 'monotonic', return_value=10) as clock:
+            info = SimpleNamespace(rc=0, is_published=lambda: False)
+            with patch.object(self.client, 'publish', return_value=info) as publish:
+                self.assertFalse(self.bridge.send("ON", generation=self.bridge.generation))
+                self.assertFalse(self.bridge.send("OFF", generation=self.bridge.generation))
+                self.assertEqual(publish.call_count, 3)
+                self.assertFalse(self.bridge.stalled)
+                clock.return_value = 16
+                self.assertTrue(self.bridge.stalled)
+            info.is_published = lambda: True
+            self.assertTrue(self.bridge.send("OFF", generation=self.bridge.generation))
+            self.assertNotIn((self.motion,"ON",0,False), self.client.published)
+
     def test_clean_tls_session_and_offline_will(self):
         self.assertTrue(self.client.options["clean_session"])
         self.assertTrue(self.client.tls.check_hostname)
@@ -117,6 +149,7 @@ class TransportTest(unittest.TestCase):
 
     def test_direction_payload_and_discovery(self):
         self.connect()
+        self.bridge.send(None, generation=self.bridge.generation)
         config = json.loads(next(data for topic, data, _, _ in self.client.published
                                  if topic == self.discovery))
         for side in ("front", "rear"):

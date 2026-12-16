@@ -93,9 +93,10 @@ def worker(source):
     except (ValueError, OSError):
         print("bad_address", flush=True)
         return
-    bridge = MqttTransport(host=host, port=port, username=login["username"], password=login["password"],
+    options = dict(host=host, port=port, username=login["username"], password=login["password"],
                            instance_id=installation_id(), discovery_prefix="homeassistant", birth_topic="homeassistant/status",
                            ca_file=None, use_tls=False, live_dashboard=True)
+    bridge = MqttTransport(**options)
     previous = generation = last_value = None
     last_sent = 0
     try:
@@ -103,6 +104,16 @@ def worker(source):
         started = time.monotonic()
         while not stop.is_set():
             now = time.monotonic()
+            if bridge.stalled:
+                print("broker_unavailable", flush=True)
+                if not bridge.close() or stop.wait(3):
+                    break
+                bridge = MqttTransport(**options)
+                previous = generation = last_value = None
+                last_sent = 0
+                bridge.start()
+                started = time.monotonic()
+                continue
             if bridge.connected:
                 current = bridge.generation
                 if generation != current:
@@ -258,7 +269,8 @@ class Client:
 
 def handle_login(handler, client):
     """Accept control requests only from the loopback admin listener."""
-    authority = f"127.0.0.1:{handler.server.server_port}"
+    from authority import authority as format_host
+    authority = format_host("127.0.0.1", handler.server.server_port)
     if (not handler.server.admin or handler.headers.get("Host") != authority
             or handler.headers.get("Origin") != "http://" + authority):
         return handler.reply(403, {})

@@ -7,6 +7,7 @@ import secrets
 import socket
 import ssl
 import threading
+import time
 
 EXPIRE_AFTER = 15
 ONLINE = "online"
@@ -61,7 +62,12 @@ class MqttTransport:
         self.login_rejected = False
         self._needs_snapshot = False
         self._needs_discovery = False
+        self._birth_pending = False
         self._generation = 0
+        self._outstanding = []
+        self._deadline = None
+        self._next_discovery = 0
+        self._failed = False
 
         base = f"pi-radar/v1/{instance_id}"
         device_id = f"pi_radar_{instance_id}"
@@ -149,7 +155,7 @@ class MqttTransport:
     @property
     def needs_snapshot(self):
         with self._lock:
-            return self._needs_snapshot and not self._closed
+            return (self._needs_snapshot or self._needs_discovery) and not self._closed
 
     @property
     def generation(self):
@@ -170,15 +176,36 @@ class MqttTransport:
     def _publish(self, topic, payload, *, qos=0, retain=False):
         return self._client.publish(topic, payload, qos=qos, retain=retain)
 
-    def _announce(self):
-        self._needs_discovery = (
-            self._publish(self._discovery, self._config, qos=1, retain=True).rc
-            != self._success
-        )
+    def _complete(self):
+        try:
+            if not all(info.is_published() for info in self._outstanding):
+                return False
+        except (ValueError, RuntimeError):
+            self._failed = True
+            return False
+        self._outstanding.clear()
+        self._deadline = None
+        return True
 
-    def _reset_health(self):
-        self._publish(self._publisher, OFFLINE)
-        self._publish(self._sensors, OFFLINE)
+    @property
+    def stalled(self):
+        with self._lock:
+            return self._failed or (not self._complete() and
+                                    time.monotonic() >= self._deadline)
+
+    def _queue(self, topic, value, **options):
+        info = self._publish(topic, value, **options)
+        if info.rc != self._success:
+            self._failed = True
+            return False
+        if not self._outstanding:
+            self._deadline = time.monotonic() + 6
+        self._outstanding.append(info)
+        return True
+
+    def _request_discovery(self):
+        self._needs_discovery = True
+        self._needs_snapshot = True
 
     def _on_connect(self, client, userdata, flags, reason_code, properties):
         with self._lock:
@@ -189,10 +216,11 @@ class MqttTransport:
             if not self._connected:
                 return
             self._generation += 1
-            self._needs_snapshot = True
-            client.subscribe(self._birth_topic, qos=0)
-            self._announce()
-            self._reset_health()
+            self._birth_pending = False
+            self._next_discovery = 0
+            self._request_discovery()
+            if client.subscribe(self._birth_topic, qos=0)[0] != self._success:
+                self._failed = True
 
     def _on_disconnect(self, client, userdata, flags, reason_code, properties):
         with self._lock:
@@ -206,10 +234,10 @@ class MqttTransport:
         with self._lock:
             if self._closed or not self._connected:
                 return
-            self._generation += 1
-            self._needs_snapshot = True
-            self._announce()
-            self._reset_health()
+            if not self._birth_pending:
+                self._generation += 1
+                self._birth_pending = True
+            self._request_discovery()
 
     def send(self, state, *, generation, directions=None):
         """Try to publish a newly sampled ON/OFF/None; return local acceptance."""
@@ -218,27 +246,36 @@ class MqttTransport:
         with self._lock:
             if self._closed or not self._connected or generation != self._generation:
                 return False
+            self._needs_snapshot = True
+            if self._failed or not self._complete():
+                return False
             if self._needs_discovery:
-                self._announce()
+                now = time.monotonic()
+                if now < self._next_discovery:
+                    return False
+                self._next_discovery = now + 5
+                if not (self._queue(self._publisher, OFFLINE)
+                        and self._queue(self._sensors, OFFLINE)
+                        and self._queue(self._discovery, self._config, qos=1, retain=True)):
+                    return False
+                self._needs_discovery = False
+                self._birth_pending = False
+                # Wait for confirmed discovery and request a new sample.
+                if not self._complete():
+                    return False
             if directions is not None:
                 if (set(directions) != {"front", "rear"}
                         or any(v not in ("ON", "OFF", "unavailable", "disabled") for v in directions.values())):
                     raise ValueError("Invalid direction states")
-                if self._publish(self._direction, json.dumps(directions)).rc != self._success:
-                    self._needs_snapshot = True
-                    self._reset_health()
+                if not self._queue(self._direction, json.dumps(directions)):
                     return False
-            if state is not None and self._publish(self._motion, state).rc != self._success:
-                self._needs_snapshot = True
-                self._reset_health()
+            if state is not None and not self._queue(self._motion, state):
                 return False
             sensors = ONLINE if state is not None else OFFLINE
-            sensors_sent = self._publish(self._sensors, sensors).rc == self._success
-            publisher = ONLINE if sensors_sent else OFFLINE
-            publisher_sent = self._publish(self._publisher, publisher).rc == self._success
-            sent = sensors_sent and publisher_sent
-            self._needs_snapshot = not sent
-            return sent
+            if not (self._queue(self._sensors, sensors) and self._queue(self._publisher, ONLINE)):
+                return False
+            self._needs_snapshot = False
+            return True
 
     def close(self):
         """Bound the caller's wait; on lost ack use the Will and HA expiry."""
@@ -279,3 +316,4 @@ class MqttTransport:
         worker = threading.Thread(target=shutdown, daemon=True, name="pi-radar-mqtt-close")
         worker.start()
         worker.join(timeout=_SHUTDOWN_SECONDS)
+        return not worker.is_alive()

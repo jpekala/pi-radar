@@ -8,6 +8,11 @@
 <h3 id="mqtt-heading">Home Assistant</h3>
 <p id="mqtt-status" role="status" aria-live="polite">Reading connection status…</p>
 <p id="mqtt-access" hidden>Open <a href="http://127.0.0.1:{{ADMIN_PORT}}/#config">Config through your local SSH tunnel</a> to enter the broker login.</p>
+<form id="mqtt-unlock" hidden autocomplete="off">
+<label class="mqtt-field">Local admin key <input type="password" id="mqtt-key" required autocomplete="off"></label>
+<button type="submit">Unlock MQTT settings</button>
+<p>Use the current service account's mqtt-admin file. Reload to lock.</p>
+</form>
 <form id="mqtt-login" hidden method="post" action="/api/mqtt-connect" autocomplete="off">
 <label class="mqtt-field">Broker URL <input id="mqtt-url" name="url" type="url" placeholder="mqtt://broker.local:1883" required></label>
 <label class="mqtt-field">Username <input id="mqtt-user" name="username" autocomplete="off" required></label>
@@ -45,13 +50,32 @@
     el('mqtt-save-info').textContent=(detail[d.saved]||'')+' '+(d.storage?'Leave unchecked for this session only.':'Encrypted storage unavailable. Login is memory-only.');
   }
   el('mqtt-remember').addEventListener('change',refresh);
+  let key='';
+  const auth=()=>key?{Authorization:'Bearer '+key}:{};
+  el('mqtt-unlock').addEventListener('submit',e=>{
+    e.preventDefault();
+    key=el('mqtt-key').value.trim();
+    el('mqtt-key').value='';
+    message='';
+    refresh();
+  });
   async function refresh(){
     if(busy||el('config-panel').hidden)return;
     try {
-      const r=await fetch('/api/mqtt-config',{cache:'no-store'});
+      const r=await fetch('/api/mqtt-config',{cache:'no-store',headers:auth(),redirect:'error'});
       if(!r.ok)throw Error();
       const d=await r.json();
       if(busy)return;
+      el('mqtt-unlock').hidden=!d.locked;
+      if(!d.admin){
+        el('mqtt-login').hidden=true;
+        el('mqtt-login').reset();
+        el('mqtt-access').hidden=!!(d.locked||d.disabled);
+        el('mqtt-status').textContent=d.disabled?'Admin unavailable. Check service permissions.':
+          d.locked?(key?'Key rejected. Use the current admin key.':'Settings locked.'):'Use local Config to manage MQTT.';
+        key='';
+        return;
+      }
       storage(d);
       el('mqtt-login').hidden=!d.admin;el('mqtt-access').hidden=d.admin;
       if(!busy)el('mqtt-status').textContent=message||labels[d.status]||'Status unavailable';
@@ -64,7 +88,7 @@
     controls.forEach(b=>b.disabled=true);
     el('mqtt-password').value='';
     try{
-      const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+      const r=await fetch(path,{method:'POST',redirect:'error',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify(data)});
       if(!r.ok)message=r.status===409?'Change incomplete. Check storage. A previous login may reconnect on restart. Verify before leaving.':'Action failed. Check the address, storage and login or wait 30 seconds after rejection.';
       else if(path.endsWith('forget'))el('mqtt-login').reset();
     }catch{message='Could not confirm the change. Check connection status.';}

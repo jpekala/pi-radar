@@ -121,7 +121,7 @@ With power disconnected, verify the second UART's pin assignment, voltage compat
 
 The default rear device is `/dev/ttyAMA3`. For another configured UART, start the app with `python3 -B radar.py --rear-device /dev/YOUR_REAR_UART`, or set `RADAR_REAR_DEVICE` in the service environment file described below. Stop any other reader of that UART first. If both paths resolve to the same device, the app stays in single mode and refuses to enable rear acquisition.
 
-Open the dashboard at its numeric LAN address and select **Config → Dual Radar**. The app saves the setting under `~/.config/pi-radar/dual.json`. Turning it off removes rear data and releases the rear reader. The front keeps reporting when the rear feed stops. **Raw Data** shows each sensor's decoded coordinates before plot rotation. If you use a hostname, start the app with `--origin http://YOUR_HOSTNAME:8080` matching the browser exactly. Use only on a trusted local network.
+Open the dashboard at its numeric LAN address and select **Config → Dual Radar**. The app saves the setting under `~/.config/pi-radar/dual.json`. Turning it off removes rear data and releases the rear reader. The front keeps reporting when the rear feed stops. **Raw Data** shows each sensor's decoded coordinates before plot rotation. If you use a hostname, start the app with `--origin http://YOUR_HOSTNAME:8080` matching the browser exactly. For systemd, set `RADAR_ORIGIN=http://radar.local:8080` in `~/.config/pi-radar/local.env` before upgrading if you use that hostname. Substitute your hostname and actual dashboard port without a path or slash. An explicit `--origin` overrides this option. Other aliases will no longer serve pages or JSON. Direct IPv4 access remains available. Keep SSH forwarding on the same numeric loopback address and admin port at both ends. Host validation does not authenticate dashboard visitors. Use only on a trusted local network.
 
 ## Run at boot
 
@@ -170,6 +170,8 @@ ExecStart=%h/pi-radar/.venv/bin/python -B %h/pi-radar/radar.py --bind ${RADAR_BI
 ```
 
 Run `systemctl --user daemon-reload` and `systemctl --user restart pi-radar.service`. The extra port listens on the Pi's loopback interface. Choose an unused port distinct from the dashboard port. Match that port at both ends of the tunnel.
+
+The local settings listener also requires an independent admin key. In your private SSH session as the service user, read `$XDG_STATE_HOME/pi-radar/mqtt-admin` (default `~/.local/state/pi-radar/mqtt-admin`). Enter it only in **Unlock MQTT settings** through your verified loopback tunnel. Never share it or put it in a URL. Reload to lock the page. Service startup rotates the key. If the owner-only directory or key cannot be created, controls stay disabled. The dashboard and existing saved publisher run independently. Correct service permissions before restarting.
 
 1. On your computer, open a terminal and run `ssh -N -L 127.0.0.1:18087:127.0.0.1:18087 USER@PI_ADDRESS` using your Pi account and verified SSH host. Keep the terminal open during setup.
 2. Open `http://127.0.0.1:18087/#config`. Enter a local broker URL such as `mqtt://broker.local:1883`, username and password. Review the Home Assistant Recorder settings for these sensors before connecting. The history choice acknowledges your settings. It cannot configure Recorder.
@@ -231,3 +233,11 @@ Inspired by [Stevee87's Arduino ESP32 Radar Project](https://github.com/Stevee87
 pi-radar is available under the [MIT License](LICENSE). See [upstream attribution and license](THIRD_PARTY_NOTICES.md) for the project that inspired this build.
 
 To build the standalone, simulated gallery locally from the same app renderer, run node tools/build-gallery.cjs from the repository root and open release-gallery-draft/index.html. The gallery has no connection to a live sensor.
+
+### HTTP resource limits
+
+The dashboard handles up to 16 requests at once. Local MQTT administration has four separate slots. Each connection accepts one request with a three-second idle timeout and an eight-second network deadline. Request lines and individual headers are limited to 4 KiB each and 16 KiB in total. Config accepts 128 bytes and MQTT setup accepts 8 KiB. A busy listener can close new connections. Refresh later and verify status before retrying a change.
+
+### Home Assistant rediscovery
+
+The publisher combines pending Home Assistant startup notifications, spaces rediscovery by five seconds per connection and checks output completion before sending another batch. After six seconds of stalled output it closes that connection and waits three seconds before rebuilding it. Entities can temporarily show unavailable. Recovery samples the current feed again. Keep write access to the Home Assistant status topic limited to Home Assistant.
