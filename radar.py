@@ -1,5 +1,7 @@
 import argparse, fcntl, json, math, os, pathlib, select, struct, termios, threading, time, tty
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
+from authority import allowed, configured, same_origin
+from http_limits import LimitedHandler, LimitedServer
 from urllib.parse import urlsplit
 
 HEADER=bytes.fromhex('aa ff 03 00')
@@ -86,12 +88,16 @@ def main():
     parser.add_argument('--baud',type=int,default=256000)
     parser.add_argument('--rear-device',default='/dev/ttyAMA3')
     parser.add_argument('--settings',type=pathlib.Path,default=pathlib.Path.home()/'.config/pi-radar/dual.json')
-    parser.add_argument('--origin',help='Optional exact HTTP origin for Config writes via hostname')
+    parser.add_argument('--origin',default=os.getenv('RADAR_ORIGIN') or None, help='Additional dashboard HTTP origin for reads and writes')
     parser.add_argument('--mqtt-admin-port', type=int, help='Enable local MQTT setup on this loopback port')
     args=parser.parse_args()
     if args.mqtt_admin_port is not None and (
             not 1 <= args.mqtt_admin_port <= 65535 or args.mqtt_admin_port == args.port):
         parser.error('Choose a separate MQTT admin port between 1 and 65535')
+    try:
+        custom = configured(args.origin, args.port)
+    except ValueError:
+        parser.error('Use an HTTP hostname with the dashboard port and no path')
     from dual import Rear
     rear=Rear(args.rear_device,args.baud,args.settings,front_device=args.device)
 
@@ -99,13 +105,28 @@ def main():
     page=pathlib.Path(__file__).with_name('index.html').read_bytes()
     client = None
     if args.mqtt_admin_port:
+        from mqtt_admin import Access
         from mqtt_publisher import Client, handle_login
         client = Client(f"http://127.0.0.1:{args.mqtt_admin_port}/api/dual")
+        access = Access()
+        if not access.enabled:
+            print('MQTT administration unavailable. Check private state directory permissions.', flush=True)
         panel = pathlib.Path(__file__).with_name('mqtt_panel.html').read_bytes()
         panel = panel.replace(b'{{ADMIN_PORT}}', str(args.mqtt_admin_port).encode())
         page = page.replace(b'<!-- Home Assistant -->', panel)
 
-    class Handler(BaseHTTPRequestHandler):
+    class Handler(LimitedHandler, BaseHTTPRequestHandler):
+        def parse_request(self):
+            if not super().parse_request():
+                return False
+            if (not allowed(self.headers, self.connection.getsockname(), custom, self.server.admin)
+                    or not self.path.startswith('/') or self.path.startswith('//')):
+                self.reply(403,{})
+                return False
+            if self.command == 'POST' and not same_origin(self.headers):
+                self.reply(403,{})
+                return False
+            return True
         def reply(self,status,body):
             body=json.dumps(body).encode()
             self.send_response(status)
@@ -116,11 +137,10 @@ def main():
             self.wfile.write(body)
         def do_POST(self):
             if client and self.path in ('/api/mqtt-connect', '/api/mqtt-disconnect', '/api/mqtt-forget', '/api/mqtt-resume'):
+                if not self.server.admin or not access.allows(self.headers):
+                    return self.reply(403, {})
                 return handle_login(self, client)
             if self.path!='/api/config': return self.reply(404,{})
-            host,port=self.connection.getsockname()[:2]
-            origin=args.origin or f'http://{host}:{port}'
-            if self.headers.get('Origin')!=origin or self.headers.get('Host')!=urlsplit(origin).netloc: return self.reply(403,{})
             if self.headers.get_content_type()!='application/json':return self.reply(415,{})
             self.connection.settimeout(2)
             try:
@@ -138,7 +158,13 @@ def main():
             if path=='/':
                 body,kind=page,'text/html; charset=utf-8'
             elif client and path == '/api/mqtt-config':
-                return self.reply(200, client.describe(self.server.admin))
+                if not self.server.admin:
+                    return self.reply(200, {'admin': False})
+                if not access.enabled:
+                    return self.reply(200, {'admin': False, 'disabled': True})
+                if not access.allows(self.headers):
+                    return self.reply(200, {'admin': False, 'locked': True})
+                return self.reply(200, client.describe(True))
             elif path=='/api/config':return self.reply(200,{'dual_enabled':rear.enabled()})
             elif path in ('/api/live','/api/dual'):
                 front=state.snapshot()
@@ -156,11 +182,11 @@ def main():
             self.end_headers()
             self.wfile.write(body)
         def log_message(self,*args): pass
-    with ThreadingHTTPServer((args.bind, args.port), Handler) as dashboard:
+    with LimitedServer((args.bind, args.port), Handler, 16) as dashboard:
         dashboard.admin = False
         admin = None
         if client:
-            admin = ThreadingHTTPServer(('127.0.0.1', args.mqtt_admin_port), Handler)
+            admin = LimitedServer(('127.0.0.1', args.mqtt_admin_port), Handler, 4)
             admin.admin = True
             client.restore()
             threading.Thread(target=admin.serve_forever, daemon=True).start()
