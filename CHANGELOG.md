@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2
+
+- MQTT now defaults to TLS on port 8883 with broker certificate verification. There is no automatic fallback to plaintext. For a private CA, install the public CA bundle separately as described in the README.
+- Unencrypted MQTT on port 1883 remains available for trusted networks and requires explicit acknowledgment. A login saved before this update stays paused until you unlock Config and re-enter it with your chosen transport. Keep the installation ID to retain your Home Assistant entities.
+- Make MQTT administration require an independent key, limit discovery refresh and HTTP request resources, and allow only the configured dashboard HTTP authorities.
+- Pi Radar Card is installed separately. This release does not change Home Assistant catalog availability.
+
 ## 0.3.1
 
 - **Trusted LAN only.** MQTT sends credentials in plaintext and cannot verify the broker. Automatic reconnect sends them again without prompting. Reserve the broker address and use a dedicated account with limited permissions.
