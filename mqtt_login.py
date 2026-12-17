@@ -11,6 +11,10 @@ class StoreError(Exception):
     pass
 
 
+class MigrationRequired(StoreError):
+    """A legacy record cannot authorize a TLS connection."""
+
+
 def state_dir():
     return Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "pi-radar"
 
@@ -110,7 +114,10 @@ class LoginStore:
         if not blob:
             raise StoreError
         profile = json.loads(crypt("decrypt", blob, identity))
-        if (not isinstance(profile, dict) or set(profile) != {"url", "username", "password"}
+        if isinstance(profile, dict) and set(profile) == {"url", "username", "password"}:
+            raise MigrationRequired
+        if (not isinstance(profile, dict)
+                or set(profile) != {"url", "username", "password", "destination", "trust"}
                 or not all(isinstance(v, str) and 0 < len(v.encode()) <= 1024
                            and "\x00" not in v for v in profile.values())):
             raise StoreError

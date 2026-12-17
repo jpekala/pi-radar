@@ -34,8 +34,28 @@ def _topic_path(value):
     )
 
 
+class BrokerContext(ssl.SSLContext):
+    """Paho dials a pinned numeric IP. Verify the original identity on every handshake."""
+
+    def wrap_socket(self, sock, **options):
+        options["server_hostname"] = self.identity
+        return super().wrap_socket(sock, **options)
+
+
+def broker_context(identity, ca_pem):
+    context = BrokerContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.identity = identity
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.hostname_checks_common_name = False
+    if ca_pem is None:
+        context.load_default_certs()
+    else:
+        context.load_verify_locations(cadata=ca_pem)
+    return context
+
+
 class MqttTransport:
-    """Per-instance publishing with optional TLS. Construct once; do not restart after close.
+    """Per-instance publishing with explicit transport selection. Construct once; do not restart after close.
 
     A lock serializes callbacks and sends: a birth or reconnect arriving during a
     send cannot lose its snapshot request. No payload is kept for a future send.
@@ -44,7 +64,7 @@ class MqttTransport:
     """
 
     def __init__(self, *, host, port, instance_id, discovery_prefix, birth_topic,
-                 username, password, ca_file, use_tls=True, live_dashboard=False):
+                 username, password, identity, ca_pem=None, live_dashboard=False, plaintext=False):
         if not _ID.fullmatch(instance_id):
             raise ValueError("Invalid MQTT instance ID")
         if not (_topic_path(discovery_prefix) and _topic_path(birth_topic)):
@@ -134,10 +154,13 @@ class MqttTransport:
             clean_session=True,
         )
         self._client.username_pw_set(username, password)
-        if use_tls:
-            context = ssl.create_default_context(cafile=ca_file)
-            context.minimum_version = ssl.TLSVersion.TLSv1_2
-            self._client.tls_set_context(context)
+        if plaintext is True:
+            if port != 1883 or ca_pem is not None:
+                raise ValueError("Invalid unencrypted transport")
+        elif plaintext is False:
+            self._client.tls_set_context(broker_context(identity, ca_pem))
+        else:
+            raise ValueError("Invalid transport")
         self._client.reconnect_delay_set(min_delay=2 + secrets.randbelow(3), max_delay=60)
         # Only retained discovery and shutdown use QoS 1; neither contains
         # motion information. No live message is buffered by this transport.

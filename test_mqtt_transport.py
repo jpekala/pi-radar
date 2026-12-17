@@ -73,7 +73,7 @@ class TransportTest(unittest.TestCase):
         self.bridge = transport.MqttTransport(
             host="broker.example", port=8883, instance_id="dev-unit",
             discovery_prefix="ha-dev", birth_topic="ha-dev/status",
-            username="example", password="test-only", ca_file=None, live_dashboard=True,
+            username="example", password="test-only", identity="broker.example", live_dashboard=True,
         )
         self.bridge.start()
         self.addCleanup(self.bridge.close)
@@ -237,6 +237,6 @@ class PublisherTests(unittest.TestCase):
             self.assertNotEqual(first, installation_id())
 
     def test_reject_nonlocal_and_embedded_login(self):
-        for url in ("mqtt://203.0.113.5", "mqtt://user@localhost", "mqtt://localhost/path", "https://localhost"):
+        for url in ("mqtt://localhost", "mqtts://203.0.113.5", "mqtts://user@localhost", "mqtts://localhost/path", "https://localhost"):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 endpoint(url)
