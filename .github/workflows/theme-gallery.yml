@@ -32,7 +32,7 @@ jobs:
           python3 -B -m unittest -v
           node tools/version.cjs --check
           node themes/build.cjs --check
-          node ui-smoke.cjs
+          node tests/ui-smoke.cjs
           node tools/build-gallery.cjs
           node tools/check-gallery.cjs
           install -m 644 LICENSE THIRD_PARTY_NOTICES.md release-gallery-draft/

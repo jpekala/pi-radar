@@ -229,7 +229,7 @@ The app version is in the dashboard footer and available with `python3 radar.py 
 
 ```bash
 python3 -B -m unittest -v  # parser and synthetic serial tests on Linux
-node ui-smoke.cjs         # optional UI tests with synthetic targets
+node tests/ui-smoke.cjs         # optional UI tests with synthetic targets
 ```
 
 `radar.py` parses serial frames and serves the read-only `/api/live` endpoint. `index.html` draws both views with no third-party frontend assets. Slots are sensor-reported observations, not persistent identities. Only short-lived data in memory is used; the app does not record positions.

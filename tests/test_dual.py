@@ -2,7 +2,7 @@
 import os, sys, pathlib, tempfile, pty, subprocess, time, json, socket, urllib.request, urllib.error, struct
 from pathlib import Path
 import unittest
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[1]
 FRAME=bytes.fromhex('aaff0300')+bytes(24)+bytes.fromhex('55cc')
 MOVE=bytes.fromhex('aaff0300')+struct.pack('<HHHH',1,32769,0,1)+bytes(16)+bytes.fromhex('55cc')
 def wait(fn,limit=4):
