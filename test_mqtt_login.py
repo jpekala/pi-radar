@@ -24,7 +24,7 @@ class LoginTests(unittest.TestCase):
         self.store = LoginStore()
         self.client = Client("unused", store=self.store)
         self.profile = dict(username=secrets.token_hex(6), password=secrets.token_hex(),
-                            url="mqtt://127.0.0.1:1883")
+                            url="mqtts://localhost:8883")
         self.blob = secrets.token_hex().encode()
 
     def test_default_never_writes_login(self):
@@ -92,11 +92,12 @@ class LoginTests(unittest.TestCase):
             handler.reply.assert_called_once_with(403, {})
 
     def test_endpoint_pinned_and_not_exposed(self):
-        with patch("mqtt_publisher.endpoint", return_value=("127.0.0.2", 1884)), \
+        with patch("mqtt_publisher.endpoint", return_value=("127.0.0.2", 8883)), \
                 patch.object(self.store, "seal", return_value=self.blob) as seal, \
                 patch.object(self.client, "_start"):
             self.client.connect(self.profile, remember=True)
-            self.assertEqual(seal.call_args.args[0]["url"], "mqtt://127.0.0.2:1884")
+            self.assertEqual(seal.call_args.args[0]["url"], self.profile["url"])
+            self.assertEqual(seal.call_args.args[0]["destination"], "127.0.0.2")
         for admin in (True, False):
             status = json.dumps(self.client.describe(admin))
             self.assertFalse(any(value in status for value in self.profile.values()))
@@ -112,7 +113,9 @@ class LoginTests(unittest.TestCase):
                     if action == "replace":
                         self.client.connect(self.profile, remember=True)
                     elif action == "resume":
-                        self.client.resume()
+                        valid = dict(self.profile, destination="127.0.0.1", trust="system")
+                        with patch.object(self.store, "unseal", return_value=valid):
+                            self.client.resume()
                     else:
                         self.client.disconnect(forget=action == "forget")
                 child.terminate.assert_called_once()

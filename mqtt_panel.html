@@ -14,12 +14,21 @@
 <p>Use the current service account's mqtt-admin file. Reload to lock.</p>
 </form>
 <form id="mqtt-login" hidden method="post" action="/api/mqtt-connect" autocomplete="off">
-<label class="mqtt-field">Broker URL <input id="mqtt-url" name="url" type="url" placeholder="mqtt://broker.local:1883" required></label>
+<label class="mqtt-field">Broker host <input id="mqtt-url" type="text" placeholder="broker.local" autocomplete="off" required></label>
+<label class="mqtt-field">Connection <select id="mqtt-port">
+<option value="8883">8883 — TLS (recommended)</option>
+<option value="1883">1883 — Unencrypted</option>
+</select></label>
+<p id="mqtt-active" role="status"></p>
+<div id="mqtt-warning" hidden>
+<p id="mqtt-risk">Your login and motion data travel unencrypted. Pi Radar cannot verify the broker. Use only on a trusted network. This also applies to automatic reconnects.</p>
+<label class="mqtt-field"><input id="mqtt-ack" type="checkbox" aria-describedby="mqtt-risk"> I accept unencrypted MQTT on port 1883</label>
+</div>
 <label class="mqtt-field">Username <input id="mqtt-user" name="username" autocomplete="off" required></label>
 <label class="mqtt-field">Password <input id="mqtt-password" name="password" type="password" autocomplete="off" required></label>
 <label class="mqtt-field">Home Assistant history <select id="mqtt-history" required>
 <option value="">Choose a history setting</option><option value="excluded">I excluded Pi Radar motion entities from Recorder</option><option value="allow">Allow Home Assistant to record motion under its current settings</option></select></label>
-<p>Connect publishes live motion and availability. Plain MQTT sends your login over the local network.</p>
+<p>Connect publishes live motion and availability. Changing the connection requires a fresh login. Resume uses only the saved connection type.</p>
 <label class="mqtt-field"><input type="checkbox" id="mqtt-remember" disabled autocomplete="off"> Remember login on this Pi</label>
 <p id="mqtt-save-info"></p>
 <p>Remember saves an encrypted login for automatic reconnect to this broker address. The service account and administrator can access it. Disconnect pauses saved login across restarts. Forget removes the local copy.</p>
@@ -31,19 +40,42 @@
 <script>
 (() => {
   const el=id=>document.getElementById(id);
-  const labels={store_error:'Saved login unavailable. Check systemd credentials or forget this login.',missing_dependency:'Install the optional MQTT requirements and restart Pi Radar.',disconnected:'Disconnected',connecting:'Connecting to broker…',bad_address:'Check the local broker URL',
-    login_rejected:'Login rejected. Wait 30 seconds before retrying.',broker_unavailable:'Broker unavailable · retrying',
+  const labels={store_error:'Saved login unavailable. Check systemd credentials or forget this login.',missing_dependency:'Install the optional MQTT requirements and restart Pi Radar.',disconnected:'Disconnected',connecting:'Connecting to broker…',migration_required:'Choose a connection and re-enter the login to replace the previous profile.',bad_address:'Check the broker host and selected connection',
+    login_rejected:'Login rejected. Wait 30 seconds before retrying.',broker_unavailable:'Broker unavailable · check network and connection settings · retrying',
     stopped:'Publisher stopped',radar_unavailable:'Broker connected · waiting for fresh radar frames',
     quiet:'Broker connected · radar quiet',motion:'Broker connected · motion detected'};
   let busy=false;
   let message='';
+  const port=el('mqtt-port'),ack=el('mqtt-ack'),host=el('mqtt-url');
+  let initialized=false;
+  function selectMode(){
+    const plain=port.value==='1883';
+    el('mqtt-warning').hidden=!plain;
+    ack.required=plain;
+    ack.checked=false;
+    el('mqtt-password').value='';
+    el('mqtt-user').value='';
+    message='';
+  }
+  port.addEventListener('change',selectMode);
+  host.addEventListener('input',()=>{host.setCustomValidity('');ack.checked=false;});
+  function choice(){
+    return {port:Number(port.value),acknowledge_plain:port.value==='1883'&&ack.checked};
+  }
   function storage(d){
     if(!d.admin)return;
+    if(!initialized){
+      port.value=d.transport_port===1883?'1883':'8883';
+      selectMode();
+      initialized=true;
+    }
+    el('mqtt-active').textContent=d.transport_port===1883?'Current connection · 1883 unencrypted':
+      d.transport_port===8883?'Current connection · 8883 TLS':'';
     const saved=d.saved!=='empty',remember=el('mqtt-remember');
     remember.disabled=!d.storage;
     if(!d.storage)remember.checked=false;
     el('mqtt-connect').textContent=saved&&remember.checked?'Replace and connect':'Connect';
-    el('mqtt-resume').hidden=!d.storage||!['paused','rejected'].includes(d.saved);
+    el('mqtt-resume').hidden=d.status==='migration_required'||!d.storage||!['paused','rejected'].includes(d.saved);
     el('mqtt-forget').hidden=!saved;
     const detail={active:'Saved login enabled.',paused:'Saved login paused.',rejected:'Saved login rejected and paused.',damaged:'Unreadable saved login. Forget it first.',empty:'No saved login.'};
     if(!d.storage||d.status==='store_error')detail.active='Saved login state uncertain. Check storage before restarting.';
@@ -69,7 +101,7 @@
       el('mqtt-unlock').hidden=!d.locked;
       if(!d.admin){
         el('mqtt-login').hidden=true;
-        el('mqtt-login').reset();
+        el('mqtt-login').reset();initialized=false;
         el('mqtt-access').hidden=!!(d.locked||d.disabled);
         el('mqtt-status').textContent=d.disabled?'Admin unavailable. Check service permissions.':
           d.locked?(key?'Key rejected. Use the current admin key.':'Settings locked.'):'Use local Config to manage MQTT.';
@@ -89,16 +121,29 @@
     el('mqtt-password').value='';
     try{
       const r=await fetch(path,{method:'POST',redirect:'error',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify(data)});
-      if(!r.ok)message=r.status===409?'Change incomplete. Check storage. A previous login may reconnect on restart. Verify before leaving.':'Action failed. Check the address, storage and login or wait 30 seconds after rejection.';
-      else if(path.endsWith('forget'))el('mqtt-login').reset();
+      if(r.status===409){
+        const error=(await r.json()).error;
+        message=error==='select_original_mode'?'Select the original connection type to resume the saved login. The current session is unchanged.':
+          error==='migration_required'?labels.migration_required:'Change incomplete. Check storage. A previous login may reconnect on restart. Verify before leaving.';
+      }else if(!r.ok)message='Action failed. Check the address, storage and login or wait 30 seconds after rejection.';
+      else if(path.endsWith('forget')){el('mqtt-login').reset();initialized=false;}
     }catch{message='Could not confirm the change. Check connection status.';}
     finally{busy=false;controls.forEach(b=>b.disabled=false);refresh();}
   }
   el('mqtt-forget').addEventListener('click',()=>submit('/api/mqtt-forget',{}));
-  el('mqtt-resume').addEventListener('click',()=>submit('/api/mqtt-resume',{}));
+  el('mqtt-resume').addEventListener('click',()=>{
+    if(ack.reportValidity())submit('/api/mqtt-resume',choice());
+  });
   el('mqtt-login').addEventListener('submit',e=>{
     e.preventDefault();
-    submit('/api/mqtt-connect',{remember:el('mqtt-remember').checked,url:el('mqtt-url').value.trim(),username:el('mqtt-user').value,password:el('mqtt-password').value,history:el('mqtt-history').value});
+    const name=host.value.trim();
+    if(!name||(!/^\[[0-9a-f:]+\]$/i.test(name)&&/[:/?#@\s]/.test(name))){
+      host.setCustomValidity('Enter the host only, without a scheme or port.');
+      host.reportValidity();
+      return;
+    }
+    const url=(port.value==='1883'?'mqtt://':'mqtts://')+name+':'+port.value;
+    submit('/api/mqtt-connect',{...choice(),remember:el('mqtt-remember').checked,url,username:el('mqtt-user').value,password:el('mqtt-password').value,history:el('mqtt-history').value});
   });
   el('mqtt-disconnect').addEventListener('click',()=>submit('/api/mqtt-disconnect',{}));
   el('config-tab').addEventListener('click', () => setTimeout(refresh, 0));

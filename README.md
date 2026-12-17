@@ -150,7 +150,7 @@ Apply changes with `systemctl --user restart pi-radar.service`. View diagnostics
 
 ## Home Assistant
 
-**Available in 0.3.0.** The dashboard works on its own. For motion in Home Assistant, use an existing local MQTT broker with MQTT discovery enabled in Home Assistant. The optional publisher reads the same decoded snapshots as the dashboard. It opens no serial ports. It publishes motion and availability only. The broker receives your login in plaintext over the local network. Use this option only on a trusted network with an account restricted to the needed topics.
+**Optional MQTT integration.** The dashboard works on its own. For motion in Home Assistant, use an existing local MQTT broker with MQTT discovery enabled in Home Assistant. The optional publisher reads the same decoded snapshots as the dashboard. It opens no serial ports. It publishes motion and availability only. Select TLS on 8883 (recommended) or explicitly allow unencrypted MQTT on 1883. Use this option only on a trusted network with an account restricted to the needed topics.
 
 ### Enable local setup
 
@@ -174,14 +174,22 @@ Run `systemctl --user daemon-reload` and `systemctl --user restart pi-radar.serv
 The local settings listener also requires an independent admin key. In your private SSH session as the service user, read `$XDG_STATE_HOME/pi-radar/mqtt-admin` (default `~/.local/state/pi-radar/mqtt-admin`). Enter it only in **Unlock MQTT settings** through your verified loopback tunnel. Never share it or put it in a URL. Reload to lock the page. Service startup rotates the key. If the owner-only directory or key cannot be created, controls stay disabled. The dashboard and existing saved publisher run independently. Correct service permissions before restarting.
 
 1. On your computer, open a terminal and run `ssh -N -L 127.0.0.1:18087:127.0.0.1:18087 USER@PI_ADDRESS` using your Pi account and verified SSH host. Keep the terminal open during setup.
-2. Open `http://127.0.0.1:18087/#config`. Enter a local broker URL such as `mqtt://broker.local:1883`, username and password. Review the Home Assistant Recorder settings for these sensors before connecting. The history choice acknowledges your settings. It cannot configure Recorder.
+2. Open `http://127.0.0.1:18087/#config`. Enter a local broker host such as `broker.local` without a scheme or port. Choose the connection, then enter the username and password. Review the Home Assistant Recorder settings for these sensors before connecting. The history choice acknowledges your settings. It cannot configure Recorder.
 3. Click **Connect**. In Home Assistant, check the MQTT device for **Motion**, **Front motion**, and **Rear motion**. Rear is unavailable when Dual Radar is off. Use **Disconnect** to stop publishing. Closing the browser leaves publishing active. By default, restarting Pi Radar clears the login and requires a new connection.
 
 #### Optional reboot reconnect (0.3.1)
 
-**Trusted LAN only.** Automatic reconnect sends the broker login in plaintext without a new prompt. Use a dedicated, restricted account and reserve the broker address.
+**8883 — TLS (recommended)** verifies the broker certificate chain and DNS or IP subject alternative name using TLS 1.2 or newer. There is no fallback to port 1883.
 
-On a supported Linux host, use **Remember login on this Pi** before connecting. Verify **Saved login enabled** after broker authentication. The first successful login pins the resolved local IP and port. Use a reserved IP. If the address changes, enter the new details, check Remember and choose **Replace and connect**. Plain MQTT cannot authenticate the server. Another device taking over the address could receive your credentials.
+**1883 — Unencrypted** sends the username, password and motion data in cleartext and cannot authenticate the broker. Select this only for a trusted network with a dedicated, restricted account. Acknowledge the warning before connecting or resuming. Remember encrypts the login on disk, but each reconnect still transmits the login without encryption.
+
+**Migration and changes** — Older unmarked logins pause without connecting. Unlock Config, choose a mode, enter fresh credentials, check Remember and select **Replace and connect**. Confirm the saved status and motion entities. To resume a paused login, select its original mode. The encrypted profile binds the mode and address. Changing modes needs a new login. Use Forget to remove an old profile.
+
+In TLS mode the service defaults to system trust. For a dedicated private CA, have the service operator install the public PEM certificate bundle as `mqtt-ca.pem` beside `mqtt-id`, owned by the service user or root and not writable by group or others. Never install a private key there. The dedicated bundle replaces system trust for this connection. Changing or removing it requires explicit replacement of the saved login. Restart or replace the connection after changing trust. The dashboard cannot select arbitrary certificate files.
+
+**Trusted LAN only.** Use a dedicated, restricted account and reserve the broker address.
+
+On a supported Linux host, use **Remember login on this Pi** before connecting. Verify **Saved login enabled** after broker authentication. The first successful login pins the resolved local IP and port. Use a reserved IP. If the address changes, enter the new details, check Remember and choose **Replace and connect**. In TLS mode the original broker name is verified on each connection to the pinned IP. Before downgrading, forget and verify removal of any saved login. Never restore an older active plaintext profile.
 
 - Requires [systemd-creds](https://manpages.debian.org/trixie/systemd/systemd-creds.1.en.html) 256 or later with user credentials, an existing system host key and permission for unattended encryption and decryption. The service must start on boot under the same account with its MQTT admin option and persistent state directory. A version check alone cannot establish support. If the host key is absent, leave saving off. Host key provisioning is a separate administrator decision.
 - The login is encrypted for this machine, user and installation ID. Only an encrypted blob and its activation state are stored in the private file beside `mqtt-id` named `mqtt-login`. This protects a copy of that file alone. Anyone controlling the service account, root or a full unencrypted disk image may recover the login. Use a dedicated restricted broker account.
