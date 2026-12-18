@@ -19,7 +19,7 @@ For a security issue, contact the maintainer privately through an available priv
 python3 -B -m unittest -v
 node tools/version.cjs --check
 node themes/build.cjs --check
-node ui-smoke.cjs
+node tests/ui-smoke.cjs
 node tools/build-gallery.cjs
 ```
 

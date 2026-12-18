@@ -16,3 +16,12 @@ __pycache__/
 .DS_Store
 Thumbs.db
 /release-gallery-draft/
+
+# Local development caches and coverage (not checked-in source)
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+node_modules/
